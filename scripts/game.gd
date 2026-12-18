@@ -1,6 +1,10 @@
 extends Node3D
 
-const ROSTER = [preload("res://scripts/barry.gd"), preload("res://scripts/granzilla.gd")]
+const ROSTER = [
+	preload("res://scripts/barry.gd"),
+	preload("res://scripts/granzilla.gd"),
+	preload("res://scripts/kong.gd")
+]
 const City = preload("res://scripts/city.gd")
 var profile = "user://barry.cfg"
 const UPGRADES = ["Strength", "Health", "Speed", "Stamina", "Throw", "Stomp", "Cooldown", "Size"]
@@ -133,8 +137,12 @@ func select_giant(index):
 
 func _ready():
 	save.load(profile)
-	if setting("best") > 0:
-		put("giants", ["Big Barry", "Granzilla"])
+	var owned = setting("giants", ["Big Barry"])
+	if not ROSTER[2].STATS.name in owned:
+		owned.append(ROSTER[2].STATS.name)
+	if setting("best") > 0 and not "Granzilla" in owned:
+		owned.append("Granzilla")
+	put("giants", owned)
 	sandbox_giant = setting("chosen")
 	volume()
 	var env = Environment.new()
@@ -295,7 +303,7 @@ func finish(success = false):
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if mode in ["Rampage", "Survival"]:
 		if points > 0 and not unlocked(1):
-			put("giants", ["Big Barry", "Granzilla"])
+			put("giants", setting("giants") + ["Granzilla"])
 			unlocked_now = true
 		reward = int(points / 160) + total * 2
 		put("coins", setting("coins") + reward)
@@ -347,12 +355,17 @@ func attack(what):
 			held.speed = 0
 	if what == "flop":
 		special = 12 - upgrade(6) * 1.4
-		if stats.name == "Granzilla":
-			what = "hurricane"
-			spins = 0
+		what = stats.attack
+		spins = 0
 	action = what
 	duration = {
-		"punch": .38, "stomp": .69, "grab": .36, "throw": .4, "flop": 1.03, "hurricane": 1.65
+		"punch": .38,
+		"stomp": .69,
+		"grab": .36,
+		"throw": .4,
+		"flop": 1.03,
+		"hurricane": 1.65,
+		"chord": 1.16
 	}[what]
 	remaining = duration
 
@@ -376,6 +389,14 @@ func impact():
 		fx.play("punch")
 		return
 	if action == "grab":
+		return
+	if action == "chord":
+		p += forward() * 23 * size
+		fx.play("chord", 0)
+		fx.shockwave(p, 23 * size)
+		fx.burst(p + Vector3.UP * 4, 28, 17)
+		shake = .96
+		blast(p, 23 * size, power() * 5)
 		return
 	var radius = 7.0
 	var damage = power() * 1.7

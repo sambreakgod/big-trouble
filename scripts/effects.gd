@@ -30,12 +30,15 @@ func build(a):
 		var speaker = AudioStreamPlayer.new()
 		add_child(speaker)
 		voices.append(speaker)
-	for key in ["step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat"]:
+	for key in [
+		"step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat", "chord"
+	]:
 		var wav = AudioStreamWAV.new()
 		wav.mix_rate = 22050
 		wav.format = AudioStreamWAV.FORMAT_16_BITS
-		var duration = {"boom": .85, "crash": .55, "siren": 1.2, "yell": .46, "step": .19}.get(
-			key, .25
+		var duration = (
+			{"chord": 1.36, "boom": .85, "crash": .55, "siren": 1.2, "yell": .46, "step": .19}
+			. get(key, .25)
 		)
 		var data = PackedByteArray()
 		var count = int(duration * wav.mix_rate)
@@ -53,6 +56,7 @@ func build(a):
 				"kick": 100,
 				"bass": 110,
 				"high": 440,
+				"chord": 110,
 				"hat": 900
 			}[key]
 			if key in ["step", "punch", "boom", "kick"]:
@@ -62,6 +66,9 @@ func build(a):
 				key, 0
 			)
 			var sample = lerpf(sin(phase) + .23 * sin(phase * 2), random.randf_range(-1, 1), noise)
+			if key == "chord":
+				# Root, fifth and octave through soft clipping.
+				sample = tanh(2 * (sin(phase) + .82 * sin(1.5 * phase) + .52 * sin(2 * phase)))
 			data.encode_s16(j * 2, int(24000 * sample * (1 - t) * (1 - t) * min(1, t * 80)))
 		wav.data = data
 		sounds[key] = wav

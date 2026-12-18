@@ -116,31 +116,32 @@ func panel():
 		"Giants":
 			for i in game.ROSTER.size():
 				var info = game.ROSTER[i].STATS
-				var y = 158 + i * 213
-				box(x + 36, y, 558, 190, Color("26395c"))
-				words(info.name.to_upper(), x + 56, y + 51, 36, GOLD, TITLE)
+				var y = 150 + i * 148
+				box(x + 30, y, 570, 136, Color("26395c"))
+				words(info.name.to_upper(), x + 48, y + 40, 30, GOLD, TITLE)
 				words(
 					(
-						"%d HP   /   %d STR   /   %d SPD   /   %d SP"
+						"%d HP   /   %d STR   /   %s SPD   /   %d SP"
 						% [info.health, info.strength, info.speed, info.stamina]
 					),
-					x + 56,
-					y + 94,
-					23
+					x + 48,
+					y + 78,
+					21
 				)
-				words(info.special, x + 56, y + 151, 28, MINT)
+				words(info.special, x + 48, y + 114, 25, MINT)
 				if game.unlocked(i):
+					var current = i == game.setting("chosen")
 					button(
 						"pick" + str(i),
-						"SELECTED" if i == game.setting("chosen") else "CHOOSE",
-						x + 393,
-						y + 113,
-						180,
-						52,
-						GOLD if i == game.setting("chosen") else WHITE
+						"SELECTED" if current else "CHOOSE",
+						x + 405,
+						y + 59,
+						178,
+						53,
+						GOLD if current else WHITE
 					)
 				else:
-					words("Bank a score to unlock", x + 570, y + 151, 22, WHITE, FONT, 2)
+					words("Bank a score to unlock", x + 585, y + 114, 20, WHITE, FONT, 2)
 		"pause":
 			button("resume", "RESUME", x + 90, 219, 450, 70, GOLD)
 			button("finish", "END SESSION", x + 90, 316, 450, 70, WHITE)
@@ -197,7 +198,12 @@ func panel():
 				)
 			button(
 				"switch",
-				game.ROSTER[game.sandbox_giant].STATS.name + "  >",
+				(
+					game.ROSTER[game.sandbox_giant].STATS.get(
+						"short", game.ROSTER[game.sandbox_giant].STATS.name
+					)
+					+ "  >"
+				),
 				x + 55,
 				530,
 				212,
@@ -266,7 +272,7 @@ func meter(x, y, ratio, colour, width = 195):
 func gameplay():
 	var g = game
 	box(20, 19, 269, 112, NAVY)
-	words(g.stats.name.to_upper(), 36, 53, 27, GOLD)
+	words(g.stats.get("short", g.stats.name).to_upper(), 36, 53, 27, GOLD)
 	words("HP", 36, 85, 20)
 	meter(73, 72, g.health / (g.stats.health + 25 * g.upgrade(1)), RED)
 	words("SP", 36, 113, 20)
@@ -349,11 +355,7 @@ func gameplay():
 		objective = g.status
 	box(w / 2 - 193, 603, 386, 45, NAVY)
 	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
-	var cooldown = (
-		"%.1fs" % g.special
-		if g.special > 0
-		else ("SPIN" if g.stats.name == "Granzilla" else "FLOP")
-	)
+	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button
 	var grab = "THROW" if g.held else "GRAB"
 	if g.touch:
 		var root = origin if stick != -1 else Vector2(149, 561)

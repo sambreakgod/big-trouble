@@ -6,9 +6,13 @@ Barry starts at a junction with two parked vehicles, Little Bottom Council and a
 
 Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 5 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. The camera shortens its boom against building bounds.
 
+## The Kong of Rock and Rubble
+
+This giant monkey is available immediately. His base stats are 115 health, 90 stamina, 12 strength and 4.5 m/s walking speed. Power Chord hits a circle of radius 23 m centred 23 m forward. Size scales both distances. Aim down a street to catch both frontages. The guitar sound combines a root, fifth and octave with soft clipping.
+
 ## Granzilla
 
-Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. Both giants share purchased upgrades. Granzilla trades durability for speed with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
+Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. All three giants share purchased upgrades. Granzilla trades durability for speed with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
 
 ## Little Bottom
 
@@ -43,6 +47,6 @@ Ground units spawn on a five-metre navigation grid. Each building blocks its foo
 
 ## Extension points
 
-The main scene owns the session in scripts/game.gd. Register playable models in ROSTER there. Both characters extend scripts/giant.gd. City delegates routing to streets.gd and falling floors to collapse.gd. A giant supplies stats, build, animation, hand attachment and damage reaction. City owns entities, points and districts. Art batches coloured geometry by mesh key. Effects owns reusable debris, constrained ragdoll parts and sound voices. HUD translates both input schemes and draws menus, combat warnings and the minimap. Keep network services out of the local save path.
+The main scene owns the session in scripts/game.gd. Register playable models in ROSTER there. All characters extend scripts/giant.gd. City delegates routing to streets.gd and falling floors to collapse.gd. A giant supplies stats, build, animation, hand attachment and damage reaction. City owns entities, points and districts. Art batches coloured geometry by mesh key. Effects owns reusable debris, constrained ragdoll parts and sound voices. HUD translates both input schemes and draws menus, combat warnings and the minimap. Keep network services out of the local save path.
 
 The web export disables threads. Keep the web spatial indexer's threaded culling threshold above the instance count. In Godot 4.3 crossing the default threshold can leave a visible HUD over an empty sky. Run the browser test whenever changing the map or renderer.

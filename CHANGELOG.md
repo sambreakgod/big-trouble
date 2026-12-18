@@ -2,6 +2,7 @@
 
 ## 0.2.0 beta
 
+- Added The Kong of Rock and Rubble, a giant monkey with a jewelled jumpsuit, a red guitar and a directional Power Chord attack.
 - Added Granzilla, a persistent giant selector, free Sandbox access and the three-hit Handbag Hurricane.
 - Added directional falling floors, landing damage, mass-sensitive throws and shorter collision steps.
 - Routed responders around buildings and through new openings. Added leading shots, aerial flybys and attack countdowns.

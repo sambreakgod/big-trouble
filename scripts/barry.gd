@@ -1,6 +1,8 @@
 extends "res://scripts/giant.gd"
 
 const STATS = {
+	"attack": "flop",
+	"button": "FLOP",
 	"name": "Big Barry",
 	"health": 100,
 	"strength": 10,

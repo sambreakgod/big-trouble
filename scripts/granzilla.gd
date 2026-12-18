@@ -1,6 +1,8 @@
 extends "res://scripts/giant.gd"
 
 const STATS = {
+	"attack": "hurricane",
+	"button": "SPIN",
 	"name": "Granzilla",
 	"health": 85,
 	"strength": 9,
@@ -24,7 +26,7 @@ func build(a):
 	a.part(Vector3(0, 1, 0), Vector3(7, 9, 5.6), ROBE, true)
 	a.part(Vector3(0, -1.5, 0), Vector3(7.7, 4.5, 6), ROBE, true)
 	a.part(Vector3(0, .2, 0), Vector3(7.45, 1.6, 5.96), TRIM, true)
-	a.part(Vector3(0, 1.5, 2.8), Vector3(.52, 7, .45), TRIM)
+	a.part(Vector3(0, .1, 2.8), Vector3(.52, 5.1, .45), TRIM)
 	a.part(Vector3(0, 6, .55), Vector3(5.1, 4.8, 4.5), SKIN, true)
 	a.part(Vector3(0, 6.62, -.46), Vector3(5.77, 5.0, 4.45), WOOL, true)
 	a.part(Vector3(0, 7.87, -1.72), Vector3(3.2, 2.75, 3.2), WOOL, true)

@@ -162,6 +162,18 @@ func run():
 	g.hero.position = Vector3(-10, 0, 0)
 	g.enemy_step(tank, 1.7)
 	check(g.health == 85, "Dodging the marked area avoids damage")
+	check(g.unlocked(2), "Kong available alongside Granzilla")
+	g.select_giant(2)
+	g.start("Rampage")
+	check(g.stats.name == "The Kong of Rock and Rubble" and g.health == 115, "Kong takes the stage")
+	var behind = g.city.vehicle("Officer", Vector3(0, 0, 12))
+	g.attack("flop")
+	check(g.action == "chord", "Kong special")
+	for i in 30:
+		g._process(.05)
+	check(g.total >= 2 and g.special > 0 and behind.hp > 0, "Power Chord hits ahead")
+	data.load(g.profile)
+	check(data.get_value("player", "chosen") == 2, "Kong selection persists")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout

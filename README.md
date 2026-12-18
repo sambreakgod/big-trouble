@@ -1,6 +1,6 @@
 # BIG TROUBLE
 
-**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry or Granzilla through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
+**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry, Granzilla or The Kong of Rock and Rubble through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
 
 ## Play
 
@@ -13,10 +13,16 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Punch | Left click | Punch |
 | Stomp | Space | Stomp |
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
-| Belly Flop or Handbag Hurricane | Q | Flop or Spin |
+| Belly Flop, Handbag Hurricane or Power Chord | Q | Flop, Spin or Riff |
 | Pause | P or Escape | II |
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### The Kong of Rock and Rubble
+
+![The Kong of Rock and Rubble on the Little Bottom skyline](docs/screenshots/kong.png)
+
+Open **Giants** and choose **The Kong of Rock and Rubble**. He is available from the start. Line up a row of buildings and hit **Q** or **Riff** to send a Power Chord down the street. His gold boots trade a little speed for extra health and strength.
 
 ### Unlock Granzilla
 
@@ -47,6 +53,6 @@ Pull requests to main run the Godot checks and attach the web build. Pushes to m
 
 ## Scope
 
-The beta includes Rampage, configurable Sandbox, Survival and six Challenges. Big Barry and Granzilla are playable. Civilian traffic follows straight lanes and pedestrians can cross buildings. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Web and touch use a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
+The beta includes Rampage, configurable Sandbox, Survival and six Challenges. Three giants are playable. Civilian traffic follows straight lanes and pedestrians can cross buildings. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Web and touch use a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
 
 See [game design](GAME_DESIGN.md), [roadmap](ROADMAP.md), [changes](CHANGELOG.md) and [Sam's playtest guide](docs/FOR_SAM.md). The original models use primitive geometry. Anton and Barlow Condensed are bundled under their respective SIL Open Font Licenses in assets.
