@@ -113,6 +113,35 @@ func panel():
 		name_text = "JOB DONE!" if game.won else "THAT'S YOUR LOT"
 	words(name_text, w / 2, 127, 53, GOLD, TITLE, 1)
 	match game.screen:
+		"Giants":
+			for i in game.ROSTER.size():
+				var info = game.ROSTER[i].STATS
+				var y = 150 + i * 148
+				box(x + 30, y, 570, 136, Color("26395c"))
+				words(info.name.to_upper(), x + 48, y + 40, 30, GOLD, TITLE)
+				words(
+					(
+						"%d HP   /   %d STR   /   %s SPD   /   %d SP"
+						% [info.health, info.strength, info.speed, info.stamina]
+					),
+					x + 48,
+					y + 78,
+					21
+				)
+				words(info.special, x + 48, y + 114, 25, MINT)
+				if game.unlocked(i):
+					var current = i == game.setting("chosen")
+					button(
+						"pick" + str(i),
+						"SELECTED" if current else "CHOOSE",
+						x + 405,
+						y + 59,
+						178,
+						53,
+						GOLD if current else WHITE
+					)
+				else:
+					words("Bank a score to unlock", x + 585, y + 114, 20, WHITE, FONT, 2)
 		"pause":
 			button("resume", "RESUME", x + 90, 219, 450, 70, GOLD)
 			button("finish", "END SESSION", x + 90, 316, 450, 70, WHITE)
@@ -126,7 +155,7 @@ func panel():
 				1
 			)
 			words("LMB  Punch    /    RMB  Grab or throw", w / 2, 520, 24, WHITE, FONT, 1)
-			words("Space  Stomp    /    Q  Belly flop", w / 2, 559, 24, WHITE, FONT, 1)
+			words("Space  Stomp    /    Q  " + game.stats.special, w / 2, 559, 24, WHITE, FONT, 1)
 			return
 		"result":
 			words(str(game.points) + "  HAVOC", w / 2, 247, 63, WHITE, TITLE, 1)
@@ -152,6 +181,8 @@ func panel():
 				FONT,
 				1
 			)
+			if game.unlocked_now:
+				words("GRANZILLA UNLOCKED!", w / 2, 435, 25, MINT, FONT, 1)
 			button("again", "GO AGAIN", x + 100, 462, 430, 68, GOLD)
 		"Sandbox":
 			for i in 6:
@@ -165,7 +196,21 @@ func panel():
 					43,
 					WHITE
 				)
-			button("free", "START SANDBOX", x + 55, 530, 520, 53, GOLD)
+			button(
+				"switch",
+				(
+					game.ROSTER[game.sandbox_giant].STATS.get(
+						"short", game.ROSTER[game.sandbox_giant].STATS.name
+					)
+					+ "  >"
+				),
+				x + 55,
+				530,
+				212,
+				53,
+				MINT
+			)
+			button("free", "START SANDBOX", x + 278, 530, 297, 53, GOLD)
 		"Challenges":
 			for i in 6:
 				var task = game.MISSIONS[i]
@@ -206,17 +251,10 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta",
+				"BIG TROUBLE   /   Beta 0.2",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
-			if game.screen == "Giants":
-				lines = [
-					"BIG BARRY   /   Selected",
-					"15 metres of very poor judgement.",
-					"100 HP     •     10 STR     •     5 SPD",
-					"Special   /   Belly Flop"
-				]
 			if game.screen == "Statistics":
 				lines = []
 				for key in ["best", "runs", "smashed", "xp", "coins"]:
@@ -234,11 +272,11 @@ func meter(x, y, ratio, colour, width = 195):
 func gameplay():
 	var g = game
 	box(20, 19, 269, 112, NAVY)
-	words("BIG BARRY", 36, 53, 27, GOLD)
+	words(g.stats.get("short", g.stats.name).to_upper(), 36, 53, 27, GOLD)
 	words("HP", 36, 85, 20)
-	meter(73, 72, g.health / (100 + 25 * g.upgrade(1)), RED)
+	meter(73, 72, g.health / (g.stats.health + 25 * g.upgrade(1)), RED)
 	words("SP", 36, 113, 20)
-	meter(73, 100, g.stamina / (100 + 20 * g.upgrade(3)), MINT)
+	meter(73, 100, g.stamina / (g.stats.stamina + 20 * g.upgrade(3)), MINT)
 	box(w / 2 - 154, 19, 308, 76, NAVY)
 	words(str(g.points) + "  HAVOC", w / 2, 70, 42, GOLD, TITLE, 1)
 	if g.streak > 1:
@@ -284,7 +322,10 @@ func gameplay():
 			continue
 		var last
 		for j in 25:
-			var p = o.target + Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 24) * 6 * g.size
+			var p = (
+				o.target
+				+ Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 24) * o.range_radius * g.size
+			)
 			if g.camera.is_position_behind(p):
 				continue
 			var pt = project(p)
@@ -294,6 +335,7 @@ func gameplay():
 		if not g.camera.is_position_behind(o.node.position):
 			var pt = project(o.node.position + Vector3.UP * 5)
 			draw_circle(pt, 17, RED)
+			draw_arc(pt, 22, -PI / 2, TAU * (1 - o.warning / 1.6) - PI / 2, 32, GOLD, 4)
 			words("!", pt.x, pt.y + 9, 28, WHITE, FONT, 1)
 	for label in g.labels:
 		if g.camera.is_position_behind(label.p):
@@ -313,7 +355,7 @@ func gameplay():
 		objective = g.status
 	box(w / 2 - 193, 603, 386, 45, NAVY)
 	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
-	var cooldown = "%.1fs" % g.special if g.special > 0 else "FLOP"
+	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button
 	var grab = "THROW" if g.held else "GRAB"
 	if g.touch:
 		var root = origin if stick != -1 else Vector2(149, 561)
@@ -361,7 +403,11 @@ func local_point(pos):
 func click(id, index):
 	var g = game
 	var i = int(id.right(1))
-	if id.begins_with("opt"):
+	if id.begins_with("pick"):
+		g.select_giant(i)
+	elif id == "switch":
+		g.sandbox_giant = (g.sandbox_giant + 1) % g.ROSTER.size()
+	elif id.begins_with("opt"):
 		g.sandbox[i] = (g.sandbox[i] + 1) % VALUES[i].size()
 	elif id.begins_with("buy"):
 		g.buy(i)

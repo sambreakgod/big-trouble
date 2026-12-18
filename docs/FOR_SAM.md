@@ -2,12 +2,20 @@
 
 Open the project with Godot 4.3 and press F5, or use the web artifact from the pull request's Actions run. The README covers serving the extracted files. Opening index.html directly from disk can block WebAssembly loading.
 
-1. **Check the view.** Choose Play. Barry should face down a road with the council on his right. Turn beside a building and check that the camera moves closer.
+1. **Check the view.** Choose Play. The selected giant should face down a road with the council on his right. Turn beside a building and check that the camera moves closer.
 2. **Throw something.** Grab the nearest car. Turn towards a facade. Throw and watch for a score popup, fragments and a gap in the street.
 3. **Cause trouble.** Hit a tall office repeatedly and watch the floors buckle. Stomp beside a row of cars. Use Q near several buildings and watch the combo and response level. Let attackers finish a run.
 4. **Check the save.** Buy Strength in Upgrades, reload the same browser origin and check its rank. Save data uses Godot's user storage. Private browsing or clearing site data can lose it.
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
+
+## Beta 0.2 checks
+
+- Open Giants on a fresh profile and select The Kong of Rock and Rubble. Verify the curled tail, gold sunglasses, guitar and white stage suit in the animated preview. Press Q or Riff down a busy road. Check for the guitar sound, forward shockwave and collapsing frontages.
+
+- After banking a positive score, open Giants and choose Granzilla. Reload and confirm the same character appears in the skyline. Start a run, press Q and move between buildings during the three swings.
+- In Sandbox switch back to Barry and choose low gravity. Throw a bus into a tower. Look for sections tumbling away from the impact and a second burst of dust when the top floor lands.
+- Draw pursuing police around a block, demolish the building and see whether they cut across its footprint. When a tank targets you, turn back before the countdown ends.
 
 For a bug report, include device, browser, game mode, settings and the last few actions. A screenshot helps with camera or layout problems.
 

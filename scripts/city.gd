@@ -52,6 +52,8 @@ const PALETTE = ["ef7557", "ffc855", "57c5bb", "ff9cac", "b099dd", "f0be87", "72
 const INK = "203250"
 const CREAM = "fff2cf"
 var art
+var collapse = preload("res://scripts/collapse.gd").new()
+var streets = preload("res://scripts/streets.gd").new()
 var objects = []
 var civilians = []
 var buildings = []
@@ -91,6 +93,7 @@ func building(p, kind, colour, sign_name = ""):
 	}[kind]
 	var obj = create(kind, p, 11, 20 + floors * 7)
 	buildings.append(obj)
+	streets.mark(p, true)
 	var glass = kind in ["Tower", "Office"]
 	for i in floors:
 		var roof = i == floors - 1
@@ -102,9 +105,18 @@ func building(p, kind, colour, sign_name = ""):
 			for s in [-1, 1]:
 				for k in range(-2, 3):
 					var window = "245075" if k % 2 else "38759a"
+					if (k + s * 2) % 3 == 0:
+						window = "ffd580" if not glass else "73c1df"
 					var w = 3.65 if glass else 2.36
 					art.part(Vector3(3.84 * k, 2, s * 9.56), Vector3(w, 2.4, .18), window)
 					art.part(Vector3(s * 10.04, 2, 3.67 * k), Vector3(.18, 2.4, w), window)
+				if i == 0 and kind == "Shop":
+					for strip in range(-6, 7):
+						art.part(
+							Vector3(strip * 1.46, 3.45, s * 10.75),
+							Vector3(1.46, .64, 2.5),
+							CREAM if strip % 2 else "e73755"
+						)
 				if i == 0:
 					art.part(Vector3(0, 1.64, s * 9.78), Vector3(3, 3.28, .45), INK)
 					art.part(Vector3(0, 3.23, s * 10.17), Vector3(6, .35, 2), CREAM)
@@ -117,9 +129,11 @@ func building(p, kind, colour, sign_name = ""):
 					art.part(Vector3(0, 4, 0), Vector3(19.9, .36, 19), "506281")
 					art.part(Vector3(-4, 5, -3), Vector3(6, 2, 6), CREAM)
 					if glass:
+						art.part(Vector3(-4, 11.6, -3), Vector3(.78, .94, .78), "ff3b4f")
 						art.part(Vector3(-4, 8, -3), Vector3(.34, 7, .34), INK)
 			art.finish(key)
 		obj.sections.append(art.place(obj.node, art.cache[key], Vector3.UP * i * 4))
+	art.block(obj.node, Vector3(.94, .25, -.94), Vector3(21.4, .03, 20.6), "978484")
 	if sign_name != "":
 		var front = obj.sections[0]
 		art.block(front, Vector3(0, 5.18, 10), Vector3(20, 3.1, .6), INK)
@@ -170,6 +184,8 @@ func vehicle(kind, p, enemy = false):
 		)
 	)
 	obj.enemy = enemy
+	obj.range_radius = {"Tank": 7.5, "Rival": 9.5, "Jet": 8.0, "Officer": 4.5}.get(kind, 6.0)
+	obj.orbit = 1 if rng.randf() > .5 else -1
 	obj.cool = rng.randf_range(1, 3)
 	var colour = "52664b" if enemy else PALETTE[rng.randi() % 7]
 	if kind in ["Bus", "Train"]:
@@ -233,6 +249,18 @@ func generate(a, traffic, crowd):
 		art.part(Vector3(x, 0, 0), Vector3(15, .1, 500), "495670")
 		art.part(Vector3(0, 0, x), Vector3(500, .09, 15), "495670")
 		for k in range(-6, 6):
+			if (k + j) % 2 == 0:
+				for stripe in range(-4, 5):
+					art.part(
+						Vector3(x + stripe * 1.42, .063, k * 40 + 9.3),
+						Vector3(.79, .04, 2.6),
+						CREAM
+					)
+					art.part(
+						Vector3(k * 40 + 9.3, .063, x + stripe * 1.42),
+						Vector3(2.6, .04, .79),
+						CREAM
+					)
 			for offset in [12, 20, 28]:
 				art.part(Vector3(x, .06, k * 40 + offset), Vector3(.26, .04, 4), CREAM)
 				art.part(Vector3(k * 40 + offset, .06, x), Vector3(4, .04, .26), CREAM)

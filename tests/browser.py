@@ -26,6 +26,12 @@ def wait_for(page, check, name):
     raise AssertionError(name)
 
 
+def purple_robe(image):
+    # The sky, UI and Barry lack a large patch of saturated violet.
+    colors = image.crop((252, 95, 515, 240)).getcolors(65536)
+    return sum(n for n, (r, g, b) in colors if b > r + 30 and b > g + 30 and r > 50 and g < 115) > 300
+
+
 def exercise(browser, touch):
     errors = []
     page = browser.new_page(viewport={"width": 640, "height": 360}, has_touch=touch)
@@ -35,7 +41,15 @@ def exercise(browser, touch):
     click = page.touchscreen.tap if touch else page.mouse.click
     gold = (255, 220, 56)
     wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "menu")
-    click(150, 230)
+    if touch:
+        # Sandbox should offer Granzilla even on a brand new profile.
+        click(97, 267)
+        wait_for(page, lambda im: im.getpixel((318, 273)) == gold, "sandbox options")
+        click(240, 275)
+        frame(page)
+        click(375, 278)
+    else:
+        click(150, 230)
     # The single-threaded culling regression left a working HUD over a solid sky.
     def city(im):
         area = im.crop((145, 95, 490, 235))
@@ -43,6 +57,7 @@ def exercise(browser, touch):
 
     wait_for(page, city, "3D city and HUD")
     if touch:
+        assert purple_robe(frame(page)), "Granzilla model in Sandbox"
         click(530, 260)
     else:
         page.keyboard.press("q")
@@ -71,6 +86,20 @@ def exercise(browser, touch):
         wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "reload")
         click(165, 300)
         wait_for(page, lambda im: im.crop(region).tobytes() == bought, "saved strength")
+        click(320, 313)
+        wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "back to menu")
+        click(94, 301)
+        wait_for(page, lambda im: im.getpixel((370, 186)) == cream, "Granzilla unlocked")
+        click(401, 192)
+        wait_for(page, purple_robe, "Granzilla preview")
+        click(94, 301)
+        wait_for(page, lambda im: im.getpixel((370, 262)) == cream, "Kong selectable")
+        click(403, 265)
+        wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "Kong preview")
+        click(150, 230)
+        wait_for(page, city, "Kong in Rampage")
+        page.keyboard.press("q")
+        wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "Power Chord combo")
     assert not errors, errors
     page.close()
 

@@ -1,6 +1,10 @@
 extends Node3D
 
-const Giant = preload("res://scripts/barry.gd")
+const ROSTER = [
+	preload("res://scripts/barry.gd"),
+	preload("res://scripts/granzilla.gd"),
+	preload("res://scripts/kong.gd")
+]
 const City = preload("res://scripts/city.gd")
 var profile = "user://barry.cfg"
 const UPGRADES = ["Strength", "Health", "Speed", "Stamina", "Throw", "Stomp", "Cooldown", "Size"]
@@ -28,7 +32,13 @@ var camera = Camera3D.new()
 var rooftop
 var shadow
 var preview = Node3D.new()
-var hero = Giant.new()
+var hero
+var models = {}
+var stats
+var sandbox_giant = 0
+var unlocked_now = false
+var spins = 0
+var movement = Vector3.ZERO
 var city
 var save = ConfigFile.new()
 var screen = "home"
@@ -98,12 +108,54 @@ func buy(i):
 		fx.play("high")
 
 
+func unlocked(index):
+	return ROSTER[index].STATS.name in setting("giants", ["Big Barry"])
+
+
+func equip(index):
+	if hero:
+		hero.hide()
+	if not models.has(index):
+		var model = ROSTER[index].new()
+		add_child(model)
+		model.build(art)
+		models[index] = model
+	hero = models[index]
+	hero.show()
+	hero.hurt = 0
+	stats = ROSTER[index].STATS
+
+
+func select_giant(index):
+	if not unlocked(index):
+		return
+	put("chosen", index)
+	sandbox_giant = index
+	persist()
+	home()
+
+
 func _ready():
 	save.load(profile)
-	put("giants", ["Big Barry"])
+	var owned = setting("giants", ["Big Barry"])
+	if not ROSTER[2].STATS.name in owned:
+		owned.append(ROSTER[2].STATS.name)
+	if setting("best") > 0 and not "Granzilla" in owned:
+		owned.append("Granzilla")
+	put("giants", owned)
+	sandbox_giant = setting("chosen")
 	volume()
 	var env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_SKY
+	var sky = Sky.new()
+	var sky_material = ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("238bd9")
+	sky_material.sky_horizon_color = Color("a1e6ff")
+	sky_material.sky_curve = .36
+	sky_material.ground_horizon_color = Color("a1e6ff")
+	sky_material.ground_bottom_color = Color("4facc5")
+	sky.sky_material = sky_material
+	env.sky = sky
 	env.background_color = Color("69d4fc")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("fff5f2")
@@ -122,8 +174,6 @@ func _ready():
 	sun.directional_shadow_max_distance = 90
 	add_child(fx)
 	fx.build(art)
-	add_child(hero)
-	hero.build(art)
 	shadow = art.block(self, Vector3.ZERO, Vector3(10, .07, 7), "293249", true)
 	add_child(preview)
 	var backdrop = City.new()
@@ -162,6 +212,7 @@ func volume():
 
 
 func home():
+	equip(setting("chosen"))
 	screen = "home"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if city:
@@ -181,9 +232,12 @@ func home():
 
 func start(which):
 	mode = which
+	equip(sandbox_giant if mode == "Sandbox" else setting("chosen"))
+	unlocked_now = false
 	preview.hide()
 	shadow.show()
 	fx.show()
+	fx.reset()
 	if city:
 		city.queue_free()
 	city = City.new()
@@ -200,8 +254,8 @@ func start(which):
 	shadow.scale = Vector3(10, .07, 7) * size
 	hero.position = Vector3.ZERO
 	hero.rotation.y = PI
-	health = Giant.STATS.health + 25 * upgrade(1)
-	stamina = Giant.STATS.stamina + 20 * upgrade(3)
+	health = stats.health + 25 * upgrade(1)
+	stamina = stats.stamina + 20 * upgrade(3)
 	held = null
 	action = ""
 	remaining = 0
@@ -248,6 +302,9 @@ func finish(success = false):
 	hud.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if mode in ["Rampage", "Survival"]:
+		if points > 0 and not unlocked(1):
+			put("giants", setting("giants") + ["Granzilla"])
+			unlocked_now = true
 		reward = int(points / 160) + total * 2
 		put("coins", setting("coins") + reward)
 		put("xp", setting("xp") + int(points / 10))
@@ -298,14 +355,24 @@ func attack(what):
 			held.speed = 0
 	if what == "flop":
 		special = 12 - upgrade(6) * 1.4
+		what = stats.attack
+		spins = 0
 	action = what
-	duration = {"punch": .38, "stomp": .69, "grab": .36, "throw": .4, "flop": 1.03}[what]
+	duration = {
+		"punch": .38,
+		"stomp": .69,
+		"grab": .36,
+		"throw": .4,
+		"flop": 1.03,
+		"hurricane": 1.65,
+		"chord": 1.16
+	}[what]
 	remaining = duration
 
 
 func power():
 	return (
-		Giant.STATS.strength
+		stats.strength
 		* size
 		* (1 + .32 * upgrade(0))
 		* ([.5, 1.0, 2.0, 5.0][sandbox[5]] if mode == "Sandbox" else 1.0)
@@ -323,6 +390,14 @@ func impact():
 		return
 	if action == "grab":
 		return
+	if action == "chord":
+		p += forward() * 23 * size
+		fx.play("chord", 0)
+		fx.shockwave(p, 23 * size)
+		fx.burst(p + Vector3.UP * 4, 28, 17)
+		shake = .96
+		blast(p, 23 * size, power() * 5)
+		return
 	var radius = 7.0
 	var damage = power() * 1.7
 	match action:
@@ -338,6 +413,8 @@ func impact():
 	fx.play("punch" if action == "punch" else "boom", 0)
 	fx.burst(p + Vector3.UP * 2, 12, 9)
 	shake = .36 if action == "punch" else .85
+	if action in ["flop", "stomp"]:
+		fx.shockwave(p, radius * size)
 	blast(p, radius * size, damage)
 
 
@@ -348,10 +425,10 @@ func blast(p, radius, damage):
 		var delta = o.node.position - p
 		delta.y = maxf(0, abs(delta.y) - 12 * size)
 		if delta.length() < radius + o.radius:
-			hit(o, damage)
+			hit(o, damage, delta)
 
 
-func hit(o, damage):
+func hit(o, damage, impulse = Vector3.ZERO):
 	if o.hp <= 0:
 		return
 	o.hp -= damage
@@ -373,7 +450,9 @@ func hit(o, damage):
 		return
 	city.objects.erase(o)
 	if o.sections.size():
+		city.collapse.release(city, o.sections, impulse)
 		city.buildings.erase(o)
+		city.streets.mark(p, false)
 		for i in 7:
 			var stone = art.block(
 				city,
@@ -439,6 +518,8 @@ func response(dt):
 		var pos = hero.position + forward().rotated(Vector3.UP, randf_range(-1.7, 1.7)) * 32
 		if kind in ["Jet", "Helicopter"]:
 			pos.y = 14
+		else:
+			pos = city.streets.spawn(pos)
 		city.vehicle(kind, pos, true)
 		active += 1
 
@@ -447,56 +528,97 @@ func enemy_step(o, dt):
 	var n = o.node
 	var delta = hero.position - n.position
 	delta.y = 0
-	var melee = o.kind in ["Robot", "Rival", "Officer", "Roadblock"]
+	var melee = o.kind in ["Robot", "Rival", "Officer"]
+	var flying = o.kind in ["Jet", "Helicopter"]
+	var reach = {"Tank": 27, "Armour": 22, "Jet": 32, "Helicopter": 25}.get(
+		o.kind, 10 if melee else 18
+	)
+	var direction = delta.normalized()
+	var speed = 6 + level
 	if o.warning > 0:
 		o.warning -= dt
 		if o.warning <= 0:
 			fx.burst(o.target, 8, 9)
 			fx.play("punch", -9)
-			if hero.position.distance_to(o.target) < 6 * size:
+			if hero.position.distance_to(o.target) < o.range_radius * size:
 				hero.hurt = .24
 				shake = .46
 				if mode != "Sandbox":
 					health -= 4 + level
-			o.cool = 3.4
+			o.cool = {"Officer": 2.6, "Tank": 4.4, "Jet": 3.7}.get(o.kind, 3.4)
+			if o.kind == "Jet":
+				o.flyby = 1.45
 		return
 	n.rotation.y = atan2(delta.x, delta.z)
 	o.cool -= dt
-	if delta.length() > (8 if melee else 18):
-		n.position += delta.normalized() * dt * (6 + level)
-	elif o.cool <= 0:
+	if flying:
+		if o.get("flyby", 0) > 0:
+			o.flyby -= dt
+			n.position += o.heading * dt * 30
+			n.rotation.y = atan2(o.heading.x, o.heading.z)
+			return
+		if delta.length() > reach:
+			n.position += direction * dt * 17
+		elif o.cool > 0:
+			n.position += (
+				(
+					direction.rotated(Vector3.UP, o.orbit * PI / 2) * 8
+					+ direction * (delta.length() - 18)
+				)
+				* dt
+			)
+	elif delta.length() > reach or not city.streets.clear(n.position, hero.position):
+		city.streets.advance(o, hero.position, speed * dt)
+		return
+	if delta.length() <= reach and o.cool <= 0:
 		o.warning = 1.6
-		o.target = hero.position + Vector3.UP * .3
+		var lead = {"Jet": .85, "Tank": .55, "Rival": .4}.get(o.kind, 0)
+		o.target = hero.position + movement * lead + Vector3.UP * .3
+		o.heading = direction
+
+
+# Substep high-speed throws so a fast bus cannot skip through a small target.
+func fly_vehicle(o, dt):
+	var n = o.node
+	var steps = maxi(1, ceili(o.velocity.length() * dt / 1.5))
+	var step = dt / steps
+	for i in steps:
+		o.velocity.y -= gravity * step
+		n.position += o.velocity * step
+		n.rotation.x += step * 8
+		var collision = n.position.y < 1
+		for target in city.objects:
+			if target == o or target.held:
+				continue
+			var diff = target.node.position - n.position
+			if abs(diff.y) >= maxi(4, target.sections.size() * 4 + 2):
+				continue
+			if Vector2(diff.x, diff.z).length() >= target.radius + 2:
+				continue
+			if target.kind == "Office" and o.kind == "Bus":
+				counts.bus_hit = true
+			var mass = 1.45 if o.kind in ["Tank", "Bus", "Train"] else 1.0
+			hit(target, mass * o.velocity.length() * 2.4, o.velocity)
+			collision = true
+			break
+		if collision:
+			if o.hp > 0:
+				blast(n.position, 12, 100)
+				if o.hp > 0:
+					hit(o, 999)
+			break
 
 
 func simulate(dt):
 	response(dt)
+	for landing in city.collapse.tick(dt, gravity, fx):
+		blast(landing.p, 7, landing.damage)
 	for o in city.objects.duplicate():
 		if o.hp <= 0 or o.held:
 			continue
 		var n = o.node
 		if o.velocity != Vector3.ZERO:
-			o.velocity.y -= gravity * dt
-			n.position += o.velocity * dt
-			n.rotation.x += dt * 8
-			var collision = n.position.y < 1
-			for target in city.objects:
-				if target == o or target.held:
-					continue
-				var diff = target.node.position - n.position
-				if (
-					abs(diff.y) < maxi(4, target.sections.size() * 4 + 2)
-					and Vector2(diff.x, diff.z).length() < target.radius + 2
-				):
-					if target.kind == "Office" and o.kind == "Bus":
-						counts.bus_hit = true
-					hit(target, 110)
-					collision = true
-					break
-			if collision and o.hp > 0:
-				blast(n.position, 12, 100)
-				if o.hp > 0:
-					hit(o, 999)
+			fly_vehicle(o, dt)
 		elif o.enemy:
 			enemy_step(o, dt)
 		elif o.speed:
@@ -575,14 +697,14 @@ func _process(delta):
 		pace *= 2.2
 		stamina -= dt * 16
 	else:
-		stamina = minf(100 + 20 * upgrade(3), stamina + dt * 12)
+		stamina = minf(stats.stamina + 20 * upgrade(3), stamina + dt * 12)
 	var pos = (
 		hero.position
 		+ (
 			Vector3(axis.x, 0, axis.y).normalized().rotated(Vector3.UP, yaw)
 			* dt
 			* pace
-			* (Giant.STATS.speed + upgrade(2))
+			* (stats.speed + upgrade(2))
 		)
 	)
 	for o in city.buildings:
@@ -592,7 +714,9 @@ func _process(delta):
 				pos.x = o.node.position.x + sign(diff.x) * (10 + 3 * size)
 			else:
 				pos.z = o.node.position.z + sign(diff.z) * (9.5 + 3 * size)
+	var prior = hero.position
 	hero.position = pos.clamp(Vector3(-247, 0, -247), Vector3(247, 0, 247))
+	movement = (hero.position - prior) / maxf(dt, .001)
 	shadow.position = hero.position + Vector3.UP * .15
 	hero.rotation.y = yaw + PI
 	step_timer -= dt * pace
@@ -602,7 +726,15 @@ func _process(delta):
 		fx.burst(pos, 2, 3)
 	if remaining > 0:
 		var contact = duration * (.25 if action in ["stomp", "flop"] else .52)
-		if remaining > contact and remaining - dt <= contact:
+		if action == "hurricane":
+			if spins < 3 and duration - remaining + dt >= (spins + .5) * duration / 3:
+				spins += 1
+				fx.play("punch", -2, .75 + spins * .15)
+				shake = .57
+				fx.burst(hero.position + Vector3.UP * 6, 16, 15)
+				fx.shockwave(hero.position, (17 + 3 * spins) * size, true)
+				blast(hero.position, (17 + 3 * spins) * size, power() * 2.4)
+		elif remaining > contact and remaining - dt <= contact:
 			impact()
 		remaining = maxf(0, remaining - dt)
 		if remaining <= 0:

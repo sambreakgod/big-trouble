@@ -10,6 +10,7 @@ var timer = 0.0
 
 
 func build(a):
+	build_wave(a)
 	var random = RandomNumberGenerator.new()
 	random.seed = 43
 	for i in 124:
@@ -29,12 +30,15 @@ func build(a):
 		var speaker = AudioStreamPlayer.new()
 		add_child(speaker)
 		voices.append(speaker)
-	for key in ["step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat"]:
+	for key in [
+		"step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat", "chord"
+	]:
 		var wav = AudioStreamWAV.new()
 		wav.mix_rate = 22050
 		wav.format = AudioStreamWAV.FORMAT_16_BITS
-		var duration = {"boom": .85, "crash": .55, "siren": 1.2, "yell": .46, "step": .19}.get(
-			key, .25
+		var duration = (
+			{"chord": 1.36, "boom": .85, "crash": .55, "siren": 1.2, "yell": .46, "step": .19}
+			. get(key, .25)
 		)
 		var data = PackedByteArray()
 		var count = int(duration * wav.mix_rate)
@@ -52,6 +56,7 @@ func build(a):
 				"kick": 100,
 				"bass": 110,
 				"high": 440,
+				"chord": 110,
 				"hat": 900
 			}[key]
 			if key in ["step", "punch", "boom", "kick"]:
@@ -61,6 +66,9 @@ func build(a):
 				key, 0
 			)
 			var sample = lerpf(sin(phase) + .23 * sin(phase * 2), random.randf_range(-1, 1), noise)
+			if key == "chord":
+				# Root, fifth and octave through soft clipping.
+				sample = tanh(2 * (sin(phase) + .82 * sin(1.5 * phase) + .52 * sin(2 * phase)))
 			data.encode_s16(j * 2, int(24000 * sample * (1 - t) * (1 - t) * min(1, t * 80)))
 		wav.data = data
 		sounds[key] = wav
@@ -87,6 +95,7 @@ func burst(p, amount, force):
 
 
 func tick(dt, gravity, level, music):
+	step_wave(dt)
 	update_dolls(dt, gravity)
 	timer -= dt
 	if timer <= 0 and music:
@@ -180,3 +189,67 @@ func update_dolls(dt, gravity):
 				spare.append(limb.piece)
 		if doll.life <= 0:
 			dolls.erase(doll)
+
+
+# Reuse a single shockwave surface. Separate arcs taper towards the trailing edge.
+var wave
+var wave_time = 0.0
+var wave_radius = 0.0
+
+
+func build_wave(art):
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 48:
+		if i % 16 > 12:
+			continue
+		var a = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 48)
+		var b = Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 1) / 48)
+		var width = .018 + .004 * (i % 16)
+		for point in [a, b, a * (1 - width), b, b * (1 - width), a * (1 - width)]:
+			st.add_vertex(point)
+	wave = MeshInstance3D.new()
+	art.cache["shockwave"] = st.commit()
+	wave.mesh = art.cache["shockwave"]
+	var colour = StandardMaterial3D.new()
+	colour.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	colour.cull_mode = BaseMaterial3D.CULL_DISABLED
+	colour.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wave.material_override = colour
+	add_child(wave)
+	wave.hide()
+
+
+func shockwave(p, radius, hurricane = false):
+	wave.position = p + Vector3.UP * .43
+	wave.material_override.albedo_color = Color("ff91e9" if hurricane else "ffed92")
+	wave_time = .43
+	wave_radius = radius
+	wave.scale = Vector3.ONE
+	wave.show()
+
+
+func step_wave(dt):
+	if wave_time <= 0:
+		return
+	wave_time -= dt
+	if wave_time <= 0:
+		wave.hide()
+		return
+	var progress = 1 - wave_time / .43
+	wave.scale = Vector3.ONE * wave_radius * lerpf(.15, 1, sqrt(progress))
+	wave.rotation.y = progress * PI
+	wave.material_override.albedo_color.a = 1 - progress * progress
+
+
+func reset():
+	wave_time = 0
+	wave.hide()
+	for piece in pool:
+		piece.node.hide()
+		piece.life = 0
+	for doll in dolls:
+		for limb in doll.parts:
+			limb.piece.node.hide()
+			spare.append(limb.piece)
+	dolls.clear()
