@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 beta
+
+- Increased Barry’s walking and sprint speed by 40%. Smoothed camera recovery and split slow frames into shorter simulation steps.
+- Added Auto, Fast and Quality graphics settings, distance-based buildings, cheaper road markings and a browser benchmark.
+- Added Mega Chav with Mega Kick and the Big Brenda rival fight at response level seven and in a new challenge.
+- Added explosive petrol forecourts, pooled fireballs, two landmark secrets, turning traffic, junction braking and fleeing pedestrians on pavements.
+
 ## 0.2.0 beta
 
 - Added The Kong of Rock and Rubble, a giant monkey with a jewelled jumpsuit, a red guitar and a directional Power Chord attack.

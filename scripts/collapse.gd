@@ -15,6 +15,7 @@ func release(city, sections, impulse):
 		var slab = sections[i]
 		if not slab.visible or falling.size() >= LIMIT:
 			continue
+		slab.visibility_parent = NodePath()
 		slab.reparent(city)
 		var outward = direction.rotated(Vector3.UP, randf_range(-.55, .55))
 		var velocity = outward * randf_range(6, 11) + Vector3.UP * randf_range(3, 8)

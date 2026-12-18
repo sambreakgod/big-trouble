@@ -32,7 +32,7 @@ def purple_robe(image):
     return sum(n for n, (r, g, b) in colors if b > r + 30 and b > g + 30 and r > 50 and g < 115) > 300
 
 
-def exercise(browser, touch):
+def exercise(browser, touch, boss=False):
     errors = []
     page = browser.new_page(viewport={"width": 640, "height": 360}, has_touch=touch)
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -41,6 +41,20 @@ def exercise(browser, touch):
     click = page.touchscreen.tap if touch else page.mouse.click
     gold = (255, 220, 56)
     wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "menu")
+    if boss:
+        click(94, 301)
+        wait_for(page, lambda im: im.getpixel((370, 260)) == (255, 248, 230), "Mega Chav available")
+        click(404, 264)
+        wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "Mega Chav preview")
+        click(165, 266)
+        wait_for(page, lambda im: im.getpixel((198, 280)) == (255, 248, 230), "boss challenge")
+        click(310, 280)
+        wait_for(page, lambda im: im.getpixel((255, 102)) == (247, 66, 81), "Big Brenda health")
+        page.keyboard.press("q")
+        wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "Mega Kick combo")
+        assert not errors, errors
+        page.close()
+        return
     if touch:
         # Sandbox should offer Granzilla even on a brand new profile.
         click(97, 267)
@@ -89,12 +103,12 @@ def exercise(browser, touch):
         click(320, 313)
         wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "back to menu")
         click(94, 301)
-        wait_for(page, lambda im: im.getpixel((370, 186)) == cream, "Granzilla unlocked")
-        click(401, 192)
+        wait_for(page, lambda im: im.getpixel((370, 148)) == cream, "Granzilla unlocked")
+        click(401, 150)
         wait_for(page, purple_robe, "Granzilla preview")
         click(94, 301)
-        wait_for(page, lambda im: im.getpixel((370, 262)) == cream, "Kong selectable")
-        click(403, 265)
+        wait_for(page, lambda im: im.getpixel((370, 205)) == cream, "Kong selectable")
+        click(403, 206)
         wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "Kong preview")
         click(150, 230)
         wait_for(page, city, "Kong in Rampage")
@@ -111,5 +125,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     ])
     for mobile in [False, True]:
         exercise(browser, mobile)
+    exercise(browser, False, boss=True)
     browser.close()
     server.shutdown()

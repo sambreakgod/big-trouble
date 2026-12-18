@@ -9,7 +9,7 @@ touch build/.gdignore
 godot --headless --editor --quit
 scratch="$(mktemp -d)"
 XDG_DATA_HOME="$scratch" timeout 90 godot --headless --script tests/smoke.gd 2>&1 | tee "$scratch/results"
-grep -q "^PASS Kong selection persists" "$scratch/results"
+grep -q "^PASS Landmark secrets persist" "$scratch/results"
 if grep -Eq "SCRIPT ERROR|^ERROR:" "$scratch/results"; then exit 1; fi
 godot --headless --export-release Web build/index.html
 test -s build/index.wasm && test -s build/index.pck

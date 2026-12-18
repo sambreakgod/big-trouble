@@ -1,6 +1,7 @@
 extends Node3D
 
 const POINTS = {
+	"Wheel": 1200,
 	"Lamp": 10,
 	"Tree": 15,
 	"Car": 25,
@@ -52,13 +53,36 @@ const PALETTE = ["ef7557", "ffc855", "57c5bb", "ff9cac", "b099dd", "f0be87", "72
 const INK = "203250"
 const CREAM = "fff2cf"
 var art
+var sights = preload("res://scripts/landmarks.gd").new()
 var collapse = preload("res://scripts/collapse.gd").new()
 var streets = preload("res://scripts/streets.gd").new()
 var objects = []
+var plots = {}
+var buildings_near = []
+var last_block = Vector2i(1000, 1000)
+var movers = []
 var civilians = []
+var street_life = preload("res://scripts/traffic.gd").new()
 var buildings = []
 var shop_count = 0
 var rng = RandomNumberGenerator.new()
+
+
+func block_id(p):
+	return Vector2i(floori(p.x / 40), floori(p.z / 40))
+
+
+func nearby(p):
+	var block = block_id(p)
+	if block != last_block:
+		last_block = block
+		buildings_near.clear()
+		for x in range(-2, 3):
+			for z in range(-2, 3):
+				var plot = plots.get(block + Vector2i(x, z))
+				if plot:
+					buildings_near.append(plot)
+	return buildings_near
 
 
 func district(p):
@@ -93,8 +117,15 @@ func building(p, kind, colour, sign_name = ""):
 	}[kind]
 	var obj = create(kind, p, 11, 20 + floors * 7)
 	buildings.append(obj)
+	obj.hall = false
+	plots[block_id(p)] = obj
 	streets.mark(p, true)
 	var glass = kind in ["Tower", "Office"]
+	if kind == "Petrol":
+		var forecourt = art.place(obj.node, sights.station(art))
+		obj.sections.append(forecourt)
+		art.sign_text(forecourt, "FUELISH", Vector3(0, 5, 9.58), 1.2)
+		return obj
 	for i in floors:
 		var roof = i == floors - 1
 		var key = str(colour, roof, kind, i == 0)
@@ -183,10 +214,15 @@ func vehicle(kind, p, enemy = false):
 			kind, 10
 		)
 	)
+	movers.append(obj)
 	obj.enemy = enemy
 	obj.range_radius = {"Tank": 7.5, "Rival": 9.5, "Jet": 8.0, "Officer": 4.5}.get(kind, 6.0)
 	obj.orbit = 1 if rng.randf() > .5 else -1
 	obj.cool = rng.randf_range(1, 3)
+	if kind == "Rival":
+		obj.brain = preload("res://scripts/rival.gd").new()
+		obj.brain.build(art, obj)
+		return obj
 	var colour = "52664b" if enemy else PALETTE[rng.randi() % 7]
 	if kind in ["Bus", "Train"]:
 		colour = "e7363e"
@@ -196,7 +232,7 @@ func vehicle(kind, p, enemy = false):
 	if not art.cache.has(key):
 		art.begin()
 		var length = 8 if heavy else 4
-		if kind in ["Robot", "Rival", "Officer"]:
+		if kind in ["Robot", "Officer"]:
 			for s in [-1, 1]:
 				art.part(Vector3(s * 1.6, 2, 0), Vector3(2.4, 4, 3), INK)
 				art.part(Vector3(s * 4, 6, 0), Vector3(2, 6, 3), colour)
@@ -234,8 +270,6 @@ func vehicle(kind, p, enemy = false):
 	var model = art.place(obj.node, art.cache[key])
 	if kind == "Officer":
 		model.scale = Vector3.ONE * .18
-	if kind == "Rival":
-		model.scale = Vector3.ONE * 1.4
 	return obj
 
 
@@ -243,32 +277,40 @@ func generate(a, traffic, crowd):
 	art = a
 	rng.seed = 138
 	art.block(self, Vector3.DOWN * .55, Vector3(520, 1, 520), "86cb70")
-	art.begin()
-	for j in range(-6, 7):
-		var x = j * 40
-		art.part(Vector3(x, 0, 0), Vector3(15, .1, 500), "495670")
-		art.part(Vector3(0, 0, x), Vector3(500, .09, 15), "495670")
-		for k in range(-6, 6):
-			if (k + j) % 2 == 0:
-				for stripe in range(-4, 5):
-					art.part(
-						Vector3(x + stripe * 1.42, .063, k * 40 + 9.3),
-						Vector3(.79, .04, 2.6),
-						CREAM
-					)
-					art.part(
-						Vector3(k * 40 + 9.3, .063, x + stripe * 1.42),
-						Vector3(2.6, .04, .79),
-						CREAM
-					)
-			for offset in [12, 20, 28]:
-				art.part(Vector3(x, .06, k * 40 + offset), Vector3(.26, .04, 4), CREAM)
-				art.part(Vector3(k * 40 + offset, .06, x), Vector3(4, .04, .26), CREAM)
-	art.place(self, art.finish("roads"))
+	if not art.cache.has("roads"):
+		art.begin()
+		for j in range(-6, 7):
+			var x = j * 40
+			art.paint(Vector3(x, 0, 0), Vector3(15, .1, 500), "495670")
+			art.paint(Vector3(0, 0, x), Vector3(500, .09, 15), "495670")
+			for k in range(-6, 6):
+				if (k + j) % 2 == 0:
+					for stripe in range(-4, 5):
+						art.paint(
+							Vector3(x + stripe * 1.42, .063, k * 40 + 9.3),
+							Vector3(.79, .04, 2.6),
+							CREAM
+						)
+						art.paint(
+							Vector3(k * 40 + 9.3, .063, x + stripe * 1.42),
+							Vector3(2.6, .04, .79),
+							CREAM
+						)
+				for offset in [12, 20, 28]:
+					art.paint(Vector3(x, .06, k * 40 + offset), Vector3(.26, .04, 4), CREAM)
+					art.paint(Vector3(k * 40 + offset, .06, x), Vector3(4, .04, .26), CREAM)
+		art.finish("roads")
+	art.place(self, art.cache["roads"])
 	for x in range(-6, 6):
 		for z in range(-6, 6):
 			var p = Vector3(40 * x + 20, 0, 40 * z + 20)
 			var d = district(p)
+			if p == Vector3(-100, 0, 20):
+				sights.big_wheel(self, p)
+				continue
+			if p == Vector3(60, 0, -60):
+				sights.clocktower(self, p)
+				continue
 			if d == 3:
 				prop("Statue" if z == 0 else "Tree", p)
 				for s in [-1, 1]:
@@ -282,7 +324,7 @@ func generate(a, traffic, crowd):
 				kind = "Shop"
 			if d == 5 and z != 0:
 				kind = "House"
-			if d == 6 and x % 2 == 0:
+			if (d == 6 and x % 2 == 0) or p == Vector3(-20, 0, -60):
 				kind = "Petrol"
 			var title = ""
 			if kind == "Shop":
@@ -296,6 +338,8 @@ func generate(a, traffic, crowd):
 				kind = "Office"
 			var building_obj = building(p, kind, PALETTE[rng.randi() % 7], title)
 			building_obj.hall = title == SHOPS[6]
+			if kind != "Petrol":
+				building_lod(building_obj, kind)
 			prop(["Lamp", "Tree", "Billboard", "Stop"][rng.randi() % 4], p + Vector3(-11, 0, 11))
 	prop("Bridge", Vector3(120, 0, 20))
 	for i in traffic:
@@ -306,16 +350,69 @@ func generate(a, traffic, crowd):
 			p = Vector3(-3, 0, 8)
 		var v = vehicle("Bus" if i % 6 == 1 else "Car", p)
 		if i > 1:
-			v.speed = rng.randf_range(6, 12)
-		if i % 2 == 0 and i > 1:
-			v.node.position = Vector3(p.z, 0, p.x)
-			v.node.rotation.y = PI / 2
+			street_life.register(v, i, rng)
 	var train = vehicle("Train", Vector3(157, 0, -180))
 	train.speed = 16
 	for i in crowd:
 		var n = Node3D.new()
 		add_child(n)
-		n.position = Vector3(40 * rng.randi_range(-5, 5) + 8.4, 0, rng.randf_range(-240, 240))
-		art.block(n, Vector3.UP * .81, Vector3(.8, 1.5, .7), PALETTE[i % 7])
-		art.block(n, Vector3.UP * 1.83, Vector3(.78, .78, .78), "ffb478", true)
-		civilians.append(n)
+		var center = Vector3(
+			40 * rng.randi_range(-6, 5) + 20, .25, 40 * rng.randi_range(-6, 5) + 20
+		)
+		var corner = i % 4
+		n.position = (
+			center
+			+ street_life.CORNERS[corner].lerp(street_life.CORNERS[(corner + 1) % 4], rng.randf())
+		)
+		var key = "ped" + str(i % 7)
+		if not art.cache.has(key):
+			art.begin()
+			for side in [-1, 1]:
+				art.part(Vector3(side * .18, .34, 0), Vector3(.26, .68, .32), INK)
+				art.part(
+					Vector3(side * .47, 1.12, 0),
+					Vector3(.23, .76, .34),
+					PALETTE[i % 7],
+					false,
+					side * .5
+				)
+			art.part(Vector3.UP * 1.03, Vector3(.75, .92, .56), PALETTE[i % 7])
+			art.part(Vector3.UP * 1.83, Vector3(.77, .77, .77), "ffb478")
+			art.part(Vector3.UP * 2.18, Vector3(.8, .26, .8), INK)
+			art.finish(key)
+		art.place(n, art.cache[key]).visibility_range_end = 76
+		civilians.append(
+			{
+				"node": n,
+				"center": center,
+				"corner": corner,
+				"dir": -1,
+				"speed": rng.randf_range(1.3, 2.4),
+				"running": false
+			}
+		)
+
+
+# Distant buildings use a shared silhouette instead of individual windows and signs.
+func building_lod(obj, kind):
+	var floors = obj.sections.size()
+	var key = "far" + kind
+	if not art.cache.has(key):
+		art.begin()
+		var height = 4 * floors
+		art.part(
+			Vector3.UP * height * .5, Vector3(20, height, 19), "5886ac" if floors > 3 else "e68b67"
+		)
+		for i in floors:
+			art.part(Vector3.UP * (i * 4 + 3.75), Vector3(20.5, .44, 19.5), CREAM)
+		if kind == "House":
+			art.part(Vector3.UP * (height + 1), Vector3(17, 2, 19), "ac4940")
+		art.finish(key)
+	obj.proxy = art.place(obj.node, art.cache[key])
+	obj.proxy.visibility_range_begin = 90
+	obj.proxy.visibility_range_begin_margin = 3
+	for section in obj.sections:
+		section.visibility_parent = section.get_path_to(obj.proxy)
+		for child in section.get_children():
+			if child is GeometryInstance3D:
+				child.visibility_range_end = 84

@@ -69,3 +69,14 @@ func sign_text(parent, words, p, height, colour = "ffffff"):
 	parent.add_child(label)
 	label.position = p
 	return label
+
+
+# Paint is two triangles. Closed boxes for the stripes alone cost over 26k triangles.
+func paint(p, size, colour):
+	var col = Color(colour).srgb_to_linear()
+	var x = Vector3.RIGHT * size.x * .5
+	var z = Vector3.BACK * size.z * .5
+	for point in [p - x - z, p + x - z, p + x + z, p - x - z, p + x + z, p - x + z]:
+		surface.set_color(col)
+		surface.set_normal(Vector3.UP)
+		surface.add_vertex(point)
