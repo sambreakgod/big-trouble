@@ -1,6 +1,6 @@
 # BIG TROUBLE
 
-**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
+**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry or Granzilla through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
 
 ## Play
 
@@ -13,10 +13,16 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Punch | Left click | Punch |
 | Stomp | Space | Stomp |
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
-| Belly Flop | Q | Flop |
+| Belly Flop or Handbag Hurricane | Q | Flop or Spin |
 | Pause | P or Escape | II |
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### Unlock Granzilla
+
+Bank any positive Rampage or Survival score, then choose **Giants → Granzilla**. Returning players with a saved high score already qualify. To try her immediately, open **Sandbox**, tap the giant name beside **Start Sandbox**, then start. Sandbox selection leaves your regular choice unchanged.
+
+Granzilla moves faster than Barry and has less health. Keep moving while her handbag spins. Three expanding hits can finish off buildings and catch approaching responders. A yellow countdown around an enemy warning shows how long you have to dodge. Change direction when tanks or jets lead your movement.
 
 ## Build and test on Linux x86-64
 
@@ -41,6 +47,6 @@ Pull requests to main run the Godot checks and attach the web build. Pushes to m
 
 ## Scope
 
-The beta includes Rampage, configurable Sandbox, Survival and six Challenges. Big Barry is the only playable giant. Vehicles follow straight lanes. Enemy pursuit and crowd movement can cross buildings. Effects and sounds are generated in code. Web and touch use a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
+The beta includes Rampage, configurable Sandbox, Survival and six Challenges. Big Barry and Granzilla are playable. Civilian traffic follows straight lanes and pedestrians can cross buildings. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Web and touch use a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
 
 See [game design](GAME_DESIGN.md), [roadmap](ROADMAP.md), [changes](CHANGELOG.md) and [Sam's playtest guide](docs/FOR_SAM.md). The original models use primitive geometry. Anton and Barlow Condensed are bundled under their respective SIL Open Font Licenses in assets.

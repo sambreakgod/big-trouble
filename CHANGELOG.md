@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 beta
+
+- Added Granzilla, a persistent giant selector, free Sandbox access and the three-hit Handbag Hurricane.
+- Added directional falling floors, landing damage, mass-sensitive throws and shorter collision steps.
+- Routed responders around buildings and through new openings. Added leading shots, aerial flybys and attack countdowns.
+- Added a gradient sky, shop awnings, lit windows, crossing stripes and expanding shockwaves.
+
 ## 0.1.0 beta
 
 - Introduced Little Bottom and Big Barry with a follow camera, sprint, punch, stomp, pickup, throw and Belly Flop.

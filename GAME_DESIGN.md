@@ -6,11 +6,15 @@ Barry starts at a junction with two parked vehicles, Little Bottom Council and a
 
 Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 5 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. The camera shortens its boom against building bounds.
 
+## Granzilla
+
+Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. Both giants share purchased upgrades. Granzilla trades durability for speed with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
+
 ## Little Bottom
 
 The 480 m grid has 40 m blocks and a 7 m outer movement margin. Districts affect building selection and signs. The railway and footbridge use simple props. The minimap shows nearby buildings in grey, vehicles in gold and threats in red.
 
-Buildings start intact. As health falls, modular floors shear sideways, compress, then disappear from the top. The final hit swaps the structure for persistent rubble. Short hit-stop, procedural percussion, pooled fragments, dust and a score popup mark the impact. Petrol and vehicles propagate damage. The destroyed object leaves the target list before secondary damage runs.
+Buildings start intact. As health falls, modular floors shear sideways, compress, then disappear from the top. The final hit propels visible floors away from the impact and leaves persistent rubble. Up to 48 floors can fall at once. The highest released floor from each building deals landing damage based on vertical speed. Throws use collision steps of roughly 1.5 m or less and a higher damage multiplier for heavy vehicles. Short hit-stop, procedural percussion, pooled fragments, dust and a score popup mark the impact. Petrol and vehicles propagate damage. The destroyed object leaves the target list before secondary damage runs.
 
 | Target | Base Havoc |
 |---|---:|
@@ -27,9 +31,11 @@ Buildings start intact. As health falls, modular floors shear sideways, compress
 
 Each destruction adds one to the multiplier up to 20. Five quiet seconds reset it. The announcements change at 2, 3, 5, 10 and 20. The response advances at 1, 5, 12, 22, 36, 55 and 80 destroyed objects. Counting objects keeps high combos from immediately skipping every response tier. Each attacker locks its target for 1.6 seconds. Move outside the warning ring before impact.
 
+Ground units spawn on a five-metre navigation grid. Each building blocks its footprint plus clearance. When a building collapses the next path request accounts for the new opening. Ground units check for a clear shot before attacking. Helicopters circle between bursts. Jets fly through after firing. Tanks, jets and rivals predict movement when placing the warning ring, which stays fixed until impact.
+
 ## Modes and rewards
 
-- Rampage lasts until Barry falls or the player ends the run.
+- Rampage lasts until the giant falls or the player ends the run.
 - Survival raises the minimum response every 22 seconds. Both scored modes award one coin per 160 points plus two per object, and one XP per ten points, rounded down.
 - Each of eight upgrades has five ranks. The next purchase costs 30 times the square of the new rank. Size increases visible scale, reach and damage together.
 - Sandbox ignores purchases, grants invulnerability and exposes six independent options. End and replay to rebuild the city. No coins or XP accrue.
@@ -37,6 +43,6 @@ Each destruction adds one to the multiplier up to 20. Five quiet seconds reset i
 
 ## Extension points
 
-The main scene owns the session in scripts/game.gd. Swap the City generator or Giant script there. A giant supplies stats, build, animation, hand attachment and damage reaction. City owns entities, points and districts. Art batches coloured geometry by mesh key. Effects owns reusable debris, constrained ragdoll parts and sound voices. HUD translates both input schemes and draws menus, combat warnings and the minimap. Keep network services out of the local save path.
+The main scene owns the session in scripts/game.gd. Register playable models in ROSTER there. Both characters extend scripts/giant.gd. City delegates routing to streets.gd and falling floors to collapse.gd. A giant supplies stats, build, animation, hand attachment and damage reaction. City owns entities, points and districts. Art batches coloured geometry by mesh key. Effects owns reusable debris, constrained ragdoll parts and sound voices. HUD translates both input schemes and draws menus, combat warnings and the minimap. Keep network services out of the local save path.
 
 The web export disables threads. Keep the web spatial indexer's threaded culling threshold above the instance count. In Godot 4.3 crossing the default threshold can leave a visible HUD over an empty sky. Run the browser test whenever changing the map or renderer.

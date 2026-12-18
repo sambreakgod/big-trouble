@@ -9,6 +9,12 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.2 checks
+
+- After banking a positive score, open Giants and choose Granzilla. Reload and confirm the same character appears in the skyline. Start a run, press Q and move between buildings during the three swings.
+- In Sandbox switch back to Barry and choose low gravity. Throw a bus into a tower. Look for sections tumbling away from the impact and a second burst of dust when the top floor lands.
+- Draw pursuing police around a block, demolish the building and see whether they cut across its footprint. When a tank targets you, turn back before the countdown ends.
+
 For a bug report, include device, browser, game mode, settings and the last few actions. A screenshot helps with camera or layout problems.
 
 ## Publishing
