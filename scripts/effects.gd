@@ -11,6 +11,7 @@ var timer = 0.0
 
 func build(a):
 	build_wave(a)
+	build_fire(a)
 	var random = RandomNumberGenerator.new()
 	random.seed = 43
 	for i in 124:
@@ -96,6 +97,7 @@ func burst(p, amount, force):
 
 func tick(dt, gravity, level, music):
 	step_wave(dt)
+	fire_tick(dt)
 	update_dolls(dt, gravity)
 	timer -= dt
 	if timer <= 0 and music:
@@ -243,6 +245,7 @@ func step_wave(dt):
 
 
 func reset():
+	fire_tick(1)
 	wave_time = 0
 	wave.hide()
 	for piece in pool:
@@ -253,3 +256,45 @@ func reset():
 			limb.piece.node.hide()
 			spare.append(limb.piece)
 	dolls.clear()
+
+
+# One reusable mesh per fireball, regardless of how many vehicles chain together.
+var fireballs = []
+var next_fire = 0
+
+
+func build_fire(art):
+	art.begin()
+	for i in 6:
+		var d = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 6)
+		art.part(d * .52, Vector3.ONE * 1.05, "ff6121" if i % 2 else "ffaf16", true)
+	art.part(Vector3.UP * .27, Vector3.ONE * 1.43, "fff092", true)
+	var mesh = art.finish("fire")
+	for i in 6:
+		var n = art.place(self, mesh)
+		n.hide()
+		fireballs.append({"node": n, "life": 0.0, "power": 0.0})
+
+
+func explode(p, power):
+	var f = fireballs[next_fire]
+	next_fire = (next_fire + 1) % fireballs.size()
+	f.node.position = p + Vector3.UP * 1.3
+	f.power = power
+	f.life = .65
+	f.node.scale = Vector3.ONE
+	f.node.show()
+
+
+func fire_tick(dt):
+	for f in fireballs:
+		if f.life <= 0:
+			continue
+		f.life -= dt
+		if f.life <= 0:
+			f.node.hide()
+			continue
+		var progress = 1 - f.life / .65
+		f.node.position.y += dt * f.power
+		f.node.rotation.y += dt * 3
+		f.node.scale = Vector3.ONE * f.power * maxf(.01, sin(PI * sqrt(progress)))

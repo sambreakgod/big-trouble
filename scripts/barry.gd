@@ -6,7 +6,7 @@ const STATS = {
 	"name": "Big Barry",
 	"health": 100,
 	"strength": 10,
-	"speed": 5,
+	"speed": 7,
 	"stamina": 100,
 	"height": 15,
 	"special": "Belly Flop"

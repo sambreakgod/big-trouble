@@ -9,6 +9,14 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.3 checks
+
+- Sprint down the opening road with Barry, turn beside the council and move back into the road. Check that the camera eases back out.
+- Switch Graphics between Fast and Quality. Compare the same busy junction in both modes, including a Belly Flop. The text should stay sharp.
+- Select Mega Chav and use Kick near the parked car. Try aiming it toward the petrol station one block ahead on the left.
+- Select Beat Big Brenda in Challenges. Sprint out of each red circle, then close in and punch. Watch for quicker attacks below half health.
+- Look for a clock tower northeast of the starting junction and a big wheel in the park to the west. Knock them down outside Sandbox and check Statistics.
+
 ## Beta 0.2 checks
 
 - Open Giants on a fresh profile and select The Kong of Rock and Rubble. Verify the curled tail, gold sunglasses, guitar and white stage suit in the animated preview. Press Q or Riff down a busy road. Check for the guitar sound, forward shockwave and collapsing frontages.

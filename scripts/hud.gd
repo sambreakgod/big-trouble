@@ -17,6 +17,8 @@ const VALUES = [
 	["Half", "Normal", "Double", "Absurd"]
 ]
 var game
+var radar = []
+var radar_time = -1.0
 var buttons = []
 var w = 1280.0
 var hover = Vector2.ZERO
@@ -116,32 +118,32 @@ func panel():
 		"Giants":
 			for i in game.ROSTER.size():
 				var info = game.ROSTER[i].STATS
-				var y = 150 + i * 148
-				box(x + 30, y, 570, 136, Color("26395c"))
-				words(info.name.to_upper(), x + 48, y + 40, 30, GOLD, TITLE)
+				var y = 145 + i * 111
+				box(x + 30, y, 570, 103, Color("26395c"))
+				words(info.name.to_upper(), x + 48, y + 33, 26, GOLD, TITLE)
 				words(
 					(
 						"%d HP   /   %d STR   /   %s SPD   /   %d SP"
 						% [info.health, info.strength, info.speed, info.stamina]
 					),
 					x + 48,
-					y + 78,
-					21
+					y + 63,
+					20
 				)
-				words(info.special, x + 48, y + 114, 25, MINT)
+				words(info.special, x + 48, y + 91, 22, MINT)
 				if game.unlocked(i):
 					var current = i == game.setting("chosen")
 					button(
 						"pick" + str(i),
 						"SELECTED" if current else "CHOOSE",
 						x + 405,
-						y + 59,
+						y + 23,
 						178,
-						53,
+						51,
 						GOLD if current else WHITE
 					)
 				else:
-					words("Bank a score to unlock", x + 585, y + 114, 20, WHITE, FONT, 2)
+					words("Bank a score to unlock", x + 585, y + 88, 20, WHITE, FONT, 2)
 		"pause":
 			button("resume", "RESUME", x + 90, 219, 450, 70, GOLD)
 			button("finish", "END SESSION", x + 90, 316, 450, 70, WHITE)
@@ -212,13 +214,13 @@ func panel():
 			)
 			button("free", "START SANDBOX", x + 278, 530, 297, 53, GOLD)
 		"Challenges":
-			for i in 6:
+			for i in game.MISSIONS.size():
 				var task = game.MISSIONS[i]
 				button(
 					"job" + str(i),
 					task + ("   /   DONE" if game.setting(task, false) else ""),
 					x + 55,
-					167 + i * 69,
+					150 + i * 64,
 					520,
 					55,
 					WHITE
@@ -241,17 +243,18 @@ func panel():
 				)
 		"Settings":
 			var choices = [
+				"Graphics   " + ["Auto", "Fast", "Quality"][game.setting("graphics")],
 				"Volume   %d%%" % roundi(game.setting("volume", .7) * 100),
 				"Music   " + ("ON" if game.setting("music", true) else "OFF"),
 				"Camera shake   " + ("ON" if game.setting("shake", true) else "OFF"),
 				"Sensitivity   %.1fx" % game.setting("sens", 1.0)
 			]
-			for i in 4:
-				button("set" + str(i), choices[i], x + 90, 202 + i * 91, 450, 64, WHITE)
+			for i in choices.size():
+				button("set" + str(i), choices[i], x + 90, 162 + i * 85, 450, 62, WHITE)
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.2",
+				"BIG TROUBLE   /   Beta 0.3",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -259,6 +262,16 @@ func panel():
 				lines = []
 				for key in ["best", "runs", "smashed", "xp", "coins"]:
 					lines.append(key.to_upper() + "   /   " + str(game.setting(key)))
+			if game.screen == "Statistics":
+				lines.append(
+					(
+						"Secrets   /   %d of 2"
+						% (
+							int(game.setting("Tea Time", false))
+							+ int(game.setting("Wheel Deal", false))
+						)
+					)
+				)
 			for i in lines.size():
 				words(lines[i], w / 2, 235 + i * 69, 32, MINT if i == 0 else WHITE, FONT, 1)
 	button("home", "BACK TO MENU", x + 55, 605, 520, 48, WHITE, 23)
@@ -296,7 +309,15 @@ func gameplay():
 	var center = Vector2(w - 121, 172)
 	draw_circle(center, 87, NAVY)
 	draw_circle(center, 81, Color("455473"))
-	for o in g.city.objects:
+	if g.elapsed < radar_time or g.elapsed - radar_time > .1:
+		radar_time = g.elapsed
+		radar.clear()
+		for item in g.city.buildings + g.city.movers:
+			if item.node.position.distance_squared_to(g.hero.position) < 11025:
+				radar.append(item)
+	for o in radar:
+		if o.hp <= 0 or not is_instance_valid(o.node):
+			continue
 		var d = o.node.position - g.hero.position
 		var v = Vector2(d.x, d.z).rotated(g.yaw) * .76
 		if v.length() > 76:
@@ -317,7 +338,15 @@ func gameplay():
 	words("RESPONSE   %d / 7" % g.level, w - 184, 53, 24, WHITE, FONT, 1)
 	box(w - 227, 263, 212, 34, NAVY)
 	words(g.city.DISTRICTS[g.city.district(g.hero.position)], w - 121, 287, 23, WHITE, FONT, 1)
-	for o in g.city.objects:
+	if g.boss != null:
+		var boss = g.boss
+		var state = "FURIOUS" if boss.hp <= boss.max_hp * .5 else "HEAVYWEIGHT"
+		if boss.warning > 0:
+			state = "SLAM!" if boss.brain.slam else "HOOK!"
+		box(w / 2 - 154, 163, 308, 55, NAVY)
+		words("BIG BRENDA   /   " + state, w / 2, 191, 22, GOLD, FONT, 1)
+		meter(w / 2 - 140, 199, float(boss.hp) / boss.max_hp, RED, 280)
+	for o in g.city.movers:
 		if o.warning <= 0:
 			continue
 		var last
@@ -335,7 +364,15 @@ func gameplay():
 		if not g.camera.is_position_behind(o.node.position):
 			var pt = project(o.node.position + Vector3.UP * 5)
 			draw_circle(pt, 17, RED)
-			draw_arc(pt, 22, -PI / 2, TAU * (1 - o.warning / 1.6) - PI / 2, 32, GOLD, 4)
+			draw_arc(
+				pt,
+				22,
+				-PI / 2,
+				TAU * (1 - o.warning / (o.brain.windup if o.kind == "Rival" else 1.6)) - PI / 2,
+				32,
+				GOLD,
+				4
+			)
 			words("!", pt.x, pt.y + 9, 28, WHITE, FONT, 1)
 	for label in g.labels:
 		if g.camera.is_position_behind(label.p):
@@ -415,7 +452,10 @@ func click(id, index):
 		g.mission = i
 		g.start("Challenges")
 	elif id.begins_with("set"):
-		match i:
+		match i - 1:
+			-1:
+				g.put("graphics", (g.setting("graphics") + 1) % 3)
+				g.apply_graphics()
 			0:
 				g.put("volume", fmod(g.setting("volume", .7) + .1, 1.1))
 				g.volume()

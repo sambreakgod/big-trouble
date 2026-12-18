@@ -1,6 +1,6 @@
 # BIG TROUBLE
 
-**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry, Granzilla or The Kong of Rock and Rubble through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
+**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry, Granzilla, Mega Chav or The Kong of Rock and Rubble through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
 
 ## Play
 
@@ -13,10 +13,16 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Punch | Left click | Punch |
 | Stomp | Space | Stomp |
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
-| Belly Flop, Handbag Hurricane or Power Chord | Q | Flop, Spin or Riff |
+| Belly Flop, Handbag Hurricane, Power Chord or Mega Kick | Q | Flop, Spin, Riff or Kick |
 | Pause | P or Escape | II |
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### Beta 0.3
+
+Big Barry now walks at 7 m/s and sprints at 15.4 m/s before upgrades. Pick **Mega Chav** in Giants and press **Q** or **Kick** to launch vehicles at the buildings ahead. Choose **Challenges → Beat Big Brenda** to fight the rival boxer immediately. She also appears at response level seven.
+
+In **Settings → Graphics**, Auto chooses Fast on web and touch devices. Fast reduces 3D resolution, draw distance and lighting cost while keeping the HUD at full resolution. Quality restores full resolution and dynamic shadows. Use Fast if a busy junction starts to stutter.
 
 ### The Kong of Rock and Rubble
 
@@ -28,7 +34,7 @@ Open **Giants** and choose **The Kong of Rock and Rubble**. He is available from
 
 Bank any positive Rampage or Survival score, then choose **Giants → Granzilla**. Returning players with a saved high score already qualify. To try her immediately, open **Sandbox**, tap the giant name beside **Start Sandbox**, then start. Sandbox selection leaves your regular choice unchanged.
 
-Granzilla moves faster than Barry and has less health. Keep moving while her handbag spins. Three expanding hits can finish off buildings and catch approaching responders. A yellow countdown around an enemy warning shows how long you have to dodge. Change direction when tanks or jets lead your movement.
+Granzilla has more stamina and less health than Barry. Keep moving while her handbag spins. Three expanding hits can finish off buildings and catch approaching responders. A yellow countdown around an enemy warning shows how long you have to dodge. Change direction when tanks or jets lead your movement.
 
 ## Build and test on Linux x86-64
 
@@ -47,12 +53,13 @@ The check script imports assets, runs the headless gameplay suite with an isolat
 python3 -m pip install playwright pillow
 python3 -m playwright install chromium
 python3 tests/browser.py
+python3 tests/benchmark.py
 ```
 
-Pull requests to main run the Godot checks and attach the web build. Pushes to main also deploy through GitHub Pages with GitHub Actions as the publishing source. The browser suite runs separately.
+Pull requests to main run the Godot checks and attach the web build. Pushes to main also deploy through GitHub Pages with GitHub Actions as the publishing source. The browser suite runs separately. See [performance measurements](docs/PERFORMANCE.md) for the benchmark setup and its limits.
 
 ## Scope
 
-The beta includes Rampage, configurable Sandbox, Survival and six Challenges. Three giants are playable. Civilian traffic follows straight lanes and pedestrians can cross buildings. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Web and touch use a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
+The beta includes Rampage, configurable Sandbox, Survival and seven Challenges. Four giants are playable. Civilian vehicles turn left and brake at junctions. Cars can still overlap at merges and pedestrians follow fixed pavement loops. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Fast mode uses a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
 
 See [game design](GAME_DESIGN.md), [roadmap](ROADMAP.md), [changes](CHANGELOG.md) and [Sam's playtest guide](docs/FOR_SAM.md). The original models use primitive geometry. Anton and Barlow Condensed are bundled under their respective SIL Open Font Licenses in assets.

@@ -8,7 +8,7 @@
 
 ## Next iterations
 
-- Add local avoidance between ground units, altitude changes around towers and a dedicated rival model. Add train tracks and junction decisions for traffic.
+- Add local avoidance between ground units, altitude changes around towers and additional boss patterns. Add train tracks and traffic controls at merges.
 - Improve hand poses, rubble variation and spatial audio. Add separate music and effects sliders.
-- Move giant abilities into selectable resources, then introduce Toddler Terror, Mega Chav and The Abomination with their own stats and animations.
+- Move giant abilities into selectable resources, then introduce Toddler Terror and The Abomination with their own stats and animations.
 - Explore additional cities, costumes, daily objectives and seasonal events. Design a separate authoritative simulation before considering multiplayer, co-op or online scores.

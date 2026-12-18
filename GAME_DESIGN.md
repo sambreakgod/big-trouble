@@ -4,15 +4,21 @@
 
 Barry starts at a junction with two parked vehicles, Little Bottom Council and a row of nearby shops. An ordinary punch can wreck a car. A tower takes several hits. Pick between spending the Belly Flop cooldown early for a quick combo or keeping it available when the tanks arrive.
 
-Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 5 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. The camera shortens its boom against building bounds.
+Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 7 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. His 2.2× sprint reaches 15.4 m/s. The camera pulls in immediately against building bounds and eases back out.
 
 ## The Kong of Rock and Rubble
 
-This giant monkey is available immediately. His base stats are 115 health, 90 stamina, 12 strength and 4.5 m/s walking speed. Power Chord hits a circle of radius 23 m centred 23 m forward. Size scales both distances. Aim down a street to catch both frontages. The guitar sound combines a root, fifth and octave with soft clipping.
+This giant monkey is available immediately. His base stats are 115 health, 90 stamina, 12 strength and 4.7 m/s walking speed. Power Chord hits a circle of radius 23 m centred 23 m forward. Size scales both distances. Aim down a street to catch both frontages. The guitar sound combines a root, fifth and octave with soft clipping.
 
 ## Granzilla
 
-Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. All three giants share purchased upgrades. Granzilla trades durability for speed with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
+Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. All four giants share purchased upgrades. Granzilla trades durability for stamina with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
+
+## Mega Chav and Big Brenda
+
+Mega Chav starts with 95 health, 110 stamina, 11 strength and 7 m/s speed. His kick sends nearby vehicles ahead at 66 m/s before upgrades and hits structures inside a circle with a 15-metre radius, centred 14 metres in front of him. Kicked vehicles survive the initial kick and can strike a second target.
+
+Big Brenda starts with 310 health. She alternates a marked hook and a wider slam. Below half health she closes the gap faster, leads the target more and shortens recovery from 1.85 to 1.05 seconds. Dodge before the countdown ends and hit her during recovery. The boss challenge isolates the fight. During regular play existing attackers remain, and reinforcements wait for the boss fight to finish.
 
 ## Little Bottom
 
@@ -33,9 +39,11 @@ Buildings start intact. As health falls, modular floors shear sideways, compress
 | Tower | 2,000 |
 | Robot | 5,000 |
 
-Each destruction adds one to the multiplier up to 20. Five quiet seconds reset it. The announcements change at 2, 3, 5, 10 and 20. The response advances at 1, 5, 12, 22, 36, 55 and 80 destroyed objects. Counting objects keeps high combos from immediately skipping every response tier. Each attacker locks its target for 1.6 seconds. Move outside the warning ring before impact.
+Each destruction adds one to the multiplier up to 20. Five quiet seconds reset it. The announcements change at 2, 3, 5, 10 and 20. The response advances at 1, 5, 12, 22, 36, 55 and 80 destroyed objects. Counting objects keeps high combos from immediately skipping every response tier. Standard attackers lock their targets for 1.6 seconds. Move outside the warning ring before impact.
 
 Ground units spawn on a five-metre navigation grid. Each building blocks its footprint plus clearance. When a building collapses the next path request accounts for the new opening. Ground units check for a clear shot before attacking. Helicopters circle between bursts. Jets fly through after firing. Tanks, jets and rivals predict movement when placing the warning ring, which stays fixed until impact.
+
+Petrol forecourts ignite a 30 m blast, damaging nearby cars and buildings. Six reusable fireball meshes keep chains bounded visually. Smashing Little Ben or the Bottoms Up wheel adds 1,000 bonus Havoc per landmark. Outside Sandbox the discoveries also appear in Statistics.
 
 ## Modes and rewards
 

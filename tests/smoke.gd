@@ -174,6 +174,108 @@ func run():
 	check(g.total >= 2 and g.special > 0 and behind.hp > 0, "Power Chord hits ahead")
 	data.load(g.profile)
 	check(data.get_value("player", "chosen") == 2, "Kong selection persists")
+	g.select_giant(0)
+	g.sandbox = [0, 1, 1, 1, 1, 1]
+	g.start("Sandbox")
+	g.move_input = Vector2.UP
+	for i in 10:
+		g._process(.1)
+	check(is_equal_approx(g.hero.position.z, -7.0), "Barry walks seven metres in one second")
+	g.sprint = true
+	for i in 20:
+		g._process(.05)
+	check(is_equal_approx(g.hero.position.z, -22.4), "Barry sprints at 15.4 m/s")
+	g.move_input = Vector2.RIGHT
+	for i in 20:
+		g._process(.05)
+	check(g.hero.position.x <= 7.01, "Sprint respects building bounds")
+	g.hud.release_all()
+	g.hero.position = Vector3(20, 0, 0)
+	g.yaw = PI
+	g.update_camera(.05)
+	var wall_distance = g.camera.position.distance_to(Vector3(20, 8, 0))
+	g.hero.position = Vector3.ZERO
+	g.update_camera(.05)
+	check(
+		wall_distance < 15 and g.boom > wall_distance and g.boom < 28,
+		"Camera retracts and eases out"
+	)
+	g.yaw = 0
+	var car = g.city.vehicle("Car", Vector3.ZERO)
+	var traffic = g.city.street_life
+	traffic.register(car, 4, g.city.rng)
+	car.node.position = Vector3(3, 0, -17)
+	for i in 20:
+		traffic.drive(car, .05, 6)
+	check(car.speed == 0, "Traffic brakes at junction")
+	car.node.position = Vector3(3, 0, -3.1)
+	car.turn_in = 1
+	traffic.drive(car, .3, 1)
+	check(car.heading == 1, "Car takes a left turn")
+	var walker = g.city.civilians[0]
+	var initial = walker.node.position
+	traffic.walk(walker, initial, .1, 0, g.fx)
+	check(
+		walker.running and walker.node.position.distance_to(initial) > .1,
+		"Civilian flees along pavement"
+	)
+	g.put("graphics", 1)
+	g.apply_graphics()
+	check(g.camera.far == 143 and not g.sun.shadow_enabled, "Fast graphics")
+	g.put("graphics", 2)
+	g.apply_graphics()
+	check(g.camera.far == 190 and g.sun.shadow_enabled, "Quality graphics")
+	g.select_giant(3)
+	g.start("Rampage")
+	check(g.stats.name == "Mega Chav", "Mega Chav available")
+	var parked
+	for vehicle in g.city.movers:
+		if vehicle.node.position == Vector3(3, 0, -6):
+			parked = vehicle
+	g.attack("flop")
+	for i in 10:
+		g._process(.05)
+	check(parked.velocity.z < -60 and g.special > 0, "Mega Kick launches a car")
+	g.mission = 6
+	g.start("Challenges")
+	g._process(.05)
+	check(g.boss != null and g.boss.max_hp == 310, "Big Brenda challenge")
+	g.boss.node.position = Vector3(0, 0, -8)
+	g.boss.cool = 0
+	g.enemy_step(g.boss, .05)
+	check(g.boss.warning > 0 and not g.boss.brain.slam, "Boss telegraphs hook")
+	g.enemy_step(g.boss, 1.3)
+	check(g.health == 82, "Hook connects")
+	g.hit(g.boss, 165)
+	g.boss.cool = 0
+	g.enemy_step(g.boss, .05)
+	check(g.boss.brain.slam and g.boss.range_radius == 10, "Boss switches to area slam")
+	g.hero.position.x = 14
+	g.enemy_step(g.boss, 1.9)
+	check(g.health == 82 and g.boss.cool < 1.2, "Dodge and furious recovery")
+	g.hit(g.boss, 999)
+	g._process(.1)
+	check(
+		g.won and g.boss == null and g.setting("Beat Big Brenda", false),
+		"Boss challenge victory persists"
+	)
+	g.start("Rampage")
+	var petrol = g.city.plots[Vector2i(-1, -2)]
+	var victim = g.city.vehicle("Car", petrol.node.position + Vector3.RIGHT * 16)
+	g.hit(petrol, 100)
+	check(
+		victim.hp <= 0 and g.fx.fireballs.any(func(f): return f.life > 0), "Petrol chain reaction"
+	)
+	g.hit(g.city.sights.wheel, 999)
+	g.hit(g.city.plots[Vector2i(1, -2)], 999)
+	data.load(g.profile)
+	check(
+		(
+			data.get_value("player", "Wheel Deal", false)
+			and data.get_value("player", "Tea Time", false)
+		),
+		"Landmark secrets persist"
+	)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout

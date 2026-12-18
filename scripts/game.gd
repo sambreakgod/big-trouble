@@ -3,7 +3,8 @@ extends Node3D
 const ROSTER = [
 	preload("res://scripts/barry.gd"),
 	preload("res://scripts/granzilla.gd"),
-	preload("res://scripts/kong.gd")
+	preload("res://scripts/kong.gd"),
+	preload("res://scripts/mega.gd")
 ]
 const City = preload("res://scripts/city.gd")
 var profile = "user://barry.cfg"
@@ -14,7 +15,8 @@ const MISSIONS = [
 	"Flatten the council",
 	"Destroy five tanks",
 	"Bus into an office",
-	"Flatten every shop"
+	"Flatten every shop",
+	"Beat Big Brenda"
 ]
 const WAVES = [
 	["Police", "Officer"],
@@ -28,6 +30,8 @@ const WAVES = [
 var art = preload("res://scripts/art.gd").new()
 var fx = preload("res://scripts/effects.gd").new()
 var hud = preload("res://scripts/hud.gd").new()
+var boom = 0.0
+var sun = DirectionalLight3D.new()
 var camera = Camera3D.new()
 var rooftop
 var shadow
@@ -71,6 +75,7 @@ var labels = []
 var reward = 0
 var won = false
 var boss_sent = false
+var boss = null
 var gravity = 36.0
 var move_input = Vector2.ZERO
 var sprint = false
@@ -138,8 +143,9 @@ func select_giant(index):
 func _ready():
 	save.load(profile)
 	var owned = setting("giants", ["Big Barry"])
-	if not ROSTER[2].STATS.name in owned:
-		owned.append(ROSTER[2].STATS.name)
+	for index in [2, 3]:
+		if ROSTER[index].STATS.name not in owned:
+			owned.append(ROSTER[index].STATS.name)
 	if setting("best") > 0 and not "Granzilla" in owned:
 		owned.append("Granzilla")
 	put("giants", owned)
@@ -166,11 +172,11 @@ func _ready():
 	camera.environment = env
 	camera.far = 190
 	add_child(camera)
-	var sun = DirectionalLight3D.new()
+
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-48, -38, 0)
 	sun.light_energy = .83
-	sun.shadow_enabled = not touch and not OS.has_feature("web")
+	apply_graphics()
 	sun.directional_shadow_max_distance = 90
 	add_child(fx)
 	fx.build(art)
@@ -205,6 +211,18 @@ func _ready():
 	add_child(hud)
 	hud.game = self
 	home()
+
+
+func apply_graphics():
+	var quality = setting("graphics", 0)
+	var fast = quality == 1 or (quality == 0 and (touch or OS.has_feature("web")))
+	var viewport = get_viewport()
+	viewport.scaling_3d_scale = .72 if fast else 1.0
+	camera.far = 143 if fast else 190
+	sun.shadow_enabled = quality == 2 or (not fast and not OS.has_feature("web"))
+	art.material.shading_mode = (
+		BaseMaterial3D.SHADING_MODE_PER_VERTEX if fast else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	)
 
 
 func volume():
@@ -243,6 +261,7 @@ func start(which):
 	city = City.new()
 	add_child(city)
 	var free = mode == "Sandbox"
+	hud.radar_time = -1
 	city.generate(art, sandbox[2] * 24 if free else 54, sandbox[3] * 16 if free else 40)
 	if mode == "Challenges" and mission == 0:
 		for j in range(-5, 6):
@@ -274,9 +293,11 @@ func start(which):
 	counts.clear()
 	labels.clear()
 	boss_sent = false
+	boss = null
 	status_time = 0
 	won = false
 	reward = 0
+	boom = 28 * size
 	camera.fov = 66
 	resume()
 	update_camera()
@@ -337,7 +358,7 @@ func attack(what):
 			what = "throw"
 		else:
 			var dist = 14 * size
-			for o in city.objects:
+			for o in city.movers:
 				if (
 					o.kind not in ["Bus", "Car", "Train", "Police", "Truck", "Tank", "Armour"]
 					or o.velocity != Vector3.ZERO
@@ -365,7 +386,8 @@ func attack(what):
 		"throw": .4,
 		"flop": 1.03,
 		"hurricane": 1.65,
-		"chord": 1.16
+		"chord": 1.16,
+		"kick": .88
 	}[what]
 	remaining = duration
 
@@ -389,6 +411,23 @@ func impact():
 		fx.play("punch")
 		return
 	if action == "grab":
+		return
+	if action == "kick":
+		var aim = forward()
+		for car in city.movers:
+			if car.held or car.kind not in ["Car", "Bus", "Police", "Truck", "Tank", "Armour"]:
+				continue
+			var diff = car.node.position - p
+			if diff.length() < 16 * size and diff.dot(aim) > 0:
+				car.warning = 0
+				car.node.position.y = 4 * size
+				car.velocity = aim * (66 + upgrade(4) * 7) + Vector3.UP * 9
+		p += aim * 14 * size
+		fx.shockwave(p, 15 * size)
+		fx.play("punch", 0, .68)
+		fx.burst(p, 25, 18)
+		shake = .9
+		blast(p, 15 * size, power() * 5, true)
 		return
 	if action == "chord":
 		p += forward() * 23 * size
@@ -418,9 +457,9 @@ func impact():
 	blast(p, radius * size, damage)
 
 
-func blast(p, radius, damage):
+func blast(p, radius, damage, skip_flying = false):
 	for o in city.objects.duplicate():
-		if o.hp <= 0 or o.held:
+		if o.hp <= 0 or o.held or (skip_flying and o.velocity != Vector3.ZERO):
 			continue
 		var delta = o.node.position - p
 		delta.y = maxf(0, abs(delta.y) - 12 * size)
@@ -434,7 +473,8 @@ func hit(o, damage, impulse = Vector3.ZERO):
 	o.hp -= damage
 	var n = o.node
 	var p = n.position
-	freeze = .045
+	if action != "" and freeze <= 0:
+		freeze = .028
 	if o.hp > 0:
 		o.stage = clampi(ceili(3 * (1.0 - float(o.hp) / o.max_hp)), 1, 3)
 		if o.sections.size():
@@ -449,9 +489,15 @@ func hit(o, damage, impulse = Vector3.ZERO):
 		fx.burst(p + Vector3.UP * 5, 9, 10)
 		return
 	city.objects.erase(o)
+	city.movers.erase(o)
+	if o.kind == "Rival":
+		boss = null
+		notify("Brenda has left the ring!")
 	if o.sections.size():
 		city.collapse.release(city, o.sections, impulse)
 		city.buildings.erase(o)
+		city.plots.erase(city.block_id(p))
+		city.buildings_near.erase(o)
 		city.streets.mark(p, false)
 		for i in 7:
 			var stone = art.block(
@@ -470,6 +516,12 @@ func hit(o, damage, impulse = Vector3.ZERO):
 	combo_time = 5
 	total += 1
 	var gain = City.POINTS[o.kind] * streak
+	if o.has("secret"):
+		gain += 1000
+		notify("Secret found!  " + o.secret + "   +1000")
+		if mode != "Sandbox" and not setting(o.secret, false):
+			put(o.secret, true)
+			persist()
 	points += gain
 	counts[o.kind] = counts.get(o.kind, 0) + 1
 	if o.get("hall", false):
@@ -479,10 +531,30 @@ func hit(o, damage, impulse = Vector3.ZERO):
 	if o.kind in ["Rival", "Robot", "Officer"]:
 		fx.tumble(p, 1.1 if o.kind == "Officer" else 5.0)
 	if o.kind in ["Petrol", "Tank", "Bus", "Car", "Truck", "Robot"]:
-		blast(p, 17 if o.kind == "Petrol" else 8, 23)
+		if o.kind == "Petrol":
+			fx.explode(p, 14)
+			fx.shockwave(p, 30)
+			fx.burst(p + Vector3.UP * 3, 45, 24)
+			blast(p, 30, 60)
+		else:
+			fx.explode(p, 5 if o.kind == "Car" else 8)
+			blast(p, 8, 23)
+
+
+func summon_boss():
+	boss_sent = true
+	var pos = city.streets.spawn(hero.position + forward() * 25)
+	if pos.distance_to(hero.position) < 15:
+		pos = city.streets.spawn(hero.position - forward() * 25)
+	boss = city.vehicle("Rival", pos, true)
+	notify("Big Brenda wants a word!")
 
 
 func response(dt):
+	if mode == "Challenges" and mission == 6:
+		if not boss_sent:
+			summon_boss()
+		return
 	if mode == "Sandbox" and not sandbox[0]:
 		return
 	var next = 0
@@ -498,23 +570,23 @@ func response(dt):
 		spawn_timer = 0
 		fx.play("siren", -9)
 		notify("Response %d   /   %s inbound!" % [level, WAVES[level - 1][0]])
-	if not level:
+	if level == 7 and not boss_sent:
+		summon_boss()
+	if not level or boss != null:
 		return
 	spawn_timer -= dt
 	if spawn_timer > 0:
 		return
 	spawn_timer = maxf(2.4, 6 - level * .53)
 	var active = 0
-	for o in city.objects:
+	for o in city.movers:
 		if o.enemy:
 			active += 1
 	for kind in WAVES[level - 1]:
-		if active >= 10:
+		if active >= (10 if boss_sent else 9):
 			break
-		if kind == "Rival" and boss_sent:
-			continue
 		if kind == "Rival":
-			boss_sent = true
+			continue
 		var pos = hero.position + forward().rotated(Vector3.UP, randf_range(-1.7, 1.7)) * 32
 		if kind in ["Jet", "Helicopter"]:
 			pos.y = 14
@@ -525,6 +597,9 @@ func response(dt):
 
 
 func enemy_step(o, dt):
+	if o.kind == "Rival":
+		o.brain.tick(self, o, dt)
+		return
 	var n = o.node
 	var delta = hero.position - n.position
 	delta.y = 0
@@ -591,7 +666,7 @@ func fly_vehicle(o, dt):
 			if target == o or target.held:
 				continue
 			var diff = target.node.position - n.position
-			if abs(diff.y) >= maxi(4, target.sections.size() * 4 + 2):
+			if abs(diff.y) >= maxi(4, target.get("height", target.sections.size() * 4 + 2)):
 				continue
 			if Vector2(diff.x, diff.z).length() >= target.radius + 2:
 				continue
@@ -611,9 +686,11 @@ func fly_vehicle(o, dt):
 
 func simulate(dt):
 	response(dt)
+	city.sights.tick(dt)
 	for landing in city.collapse.tick(dt, gravity, fx):
 		blast(landing.p, 7, landing.damage)
-	for o in city.objects.duplicate():
+	city.street_life.scan(city.movers, dt)
+	for o in city.movers.duplicate():
 		if o.hp <= 0 or o.held:
 			continue
 		var n = o.node
@@ -621,47 +698,53 @@ func simulate(dt):
 			fly_vehicle(o, dt)
 		elif o.enemy:
 			enemy_step(o, dt)
+		elif o.has("cruise"):
+			city.street_life.drive(o, dt, elapsed)
 		elif o.speed:
 			n.position += n.basis.z * o.speed * dt
 			n.position.x = wrapf(n.position.x, -245, 245)
 			n.position.z = wrapf(n.position.z, -245, 245)
 	for person in city.civilians:
-		var away = person.position - hero.position
-		var flee = away.length() < 26
-		person.position += (away.normalized() * 7 if flee else Vector3.BACK * 1.8) * dt
-		person.rotation.z = sin(time * 18) * (.47 if flee else .11)
-		if absf(person.position.x) > 248:
-			person.position.x = -signf(person.position.x) * 238
-		person.position.z = wrapf(person.position.z, -245, 245)
-		if flee and randf() < .19 * dt:
-			fx.play("yell", -16, randf_range(.8, 1.5))
+		if person.node.position.distance_squared_to(hero.position) < 12544:
+			city.street_life.walk(person, hero.position, dt, time, fx)
 
 
-func update_camera():
+func update_camera(dt = 0.0):
 	var pivot = hero.position + Vector3.UP * 8 * size
 	var offset = (-forward() * cos(pitch) + Vector3.UP * sin(pitch)) * 28 * size
 	# Shorten the boom before it crosses an intact building.
 	var distance = offset.length()
-	for o in city.buildings:
+	for o in city.nearby(hero.position):
 		if o.node.position.distance_squared_to(hero.position) > 6400:
 			continue
 		var box = AABB(
-			o.node.position - Vector3(10, 0, 10), Vector3(20, o.sections.size() * 4 + 3, 20)
+			o.node.position - Vector3(10, 0, 10),
+			Vector3(20, o.get("height", o.sections.size() * 4 + 3), 20)
 		)
 		var wall = box.intersects_segment(pivot, pivot + offset)
 		if wall != null:
 			distance = minf(distance, pivot.distance_to(wall) - 1)
-	camera.position = pivot + offset.normalized() * maxf(2, distance)
-	hero.visible = distance > 6 * size
+	# Pull in immediately at a wall, then ease back without snapping.
+	boom = minf(distance, lerpf(boom, distance, 1 - exp(-dt * 9)))
+	camera.position = pivot + offset.normalized() * maxf(2, boom)
+	hero.visible = boom > 6 * size
 	if setting("shake", true):
 		camera.position += Vector3(randf() - .5, randf() - .5, 0) * shake
 	camera.look_at(pivot)
 
 
 func _process(delta):
-	var dt = minf(.06, delta)
-	time += dt
+	# Break a slow frame into short movement steps so timing stays consistent.
+	var left = minf(.15, delta)
+	while left > 0:
+		var step = minf(.05, left)
+		advance(step)
+		left -= step
 	hud.queue_redraw()
+
+
+func advance(dt):
+	time += dt
 	if preview.visible:
 		hero.show()
 		var swing = clampf((fmod(time, 8) - 6) * 1.4, 0, 1)
@@ -676,8 +759,11 @@ func _process(delta):
 	if screen != "play":
 		return
 	if freeze > 0:
-		freeze -= dt
-		return
+		var stop = minf(dt, freeze)
+		freeze -= stop
+		dt -= stop
+		if dt <= 0:
+			return
 	elapsed += dt
 	status_time -= dt
 	shake = maxf(0, shake - 2 * dt)
@@ -707,7 +793,7 @@ func _process(delta):
 			* (stats.speed + upgrade(2))
 		)
 	)
-	for o in city.buildings:
+	for o in city.nearby(pos):
 		var diff = pos - o.node.position
 		if abs(diff.x) < 10 + 3 * size and abs(diff.z) < 9.5 + 3 * size:
 			if abs(diff.x) > abs(diff.z):
@@ -745,7 +831,7 @@ func _process(delta):
 		held.node.rotation = Vector3(0, yaw + PI / 2, 0)
 	simulate(dt)
 	fx.tick(dt, gravity, level, setting("music", true))
-	update_camera()
+	update_camera(dt)
 	for label in labels.duplicate():
 		label.life -= dt
 		label.p.y += dt * 6
@@ -760,7 +846,8 @@ func _process(delta):
 			counts.has("hall"),
 			counts.get("Tank", 0) >= 5,
 			counts.has("bus_hit"),
-			counts.get("Shop", 0) >= city.shop_count
+			counts.get("Shop", 0) >= city.shop_count,
+			counts.has("Rival")
 		]
 		if done[mission]:
 			finish(true)
