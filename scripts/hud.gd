@@ -1,0 +1,478 @@
+extends Control
+
+const TITLE = preload("res://assets/anton-Anton-Regular.ttf")
+const FONT = preload("res://assets/barlowcondensed-BarlowCondensed-Bold.ttf")
+const NAVY = Color("14223e")
+const GOLD = Color("ffdc38")
+const WHITE = Color("fff8e6")
+const RED = Color("f74251")
+const MINT = Color("53f3bd")
+const OPTIONS = ["Military", "Giant size", "Traffic", "Civilians", "Gravity", "Strength"]
+const VALUES = [
+	["Off", "On"],
+	["Small", "Normal", "Huge", "Massive"],
+	["None", "Light", "Normal", "Busy"],
+	["None", "Few", "Normal", "Crowded"],
+	["Moon", "Normal", "Heavy"],
+	["Half", "Normal", "Double", "Absurd"]
+]
+var game
+var buttons = []
+var w = 1280.0
+var hover = Vector2.ZERO
+var stick = -1
+var look = -1
+var run = -1
+var origin = Vector2.ZERO
+var scale_ui = 1.0
+
+
+func box(x, y, width, height, color):
+	draw_rect(Rect2(x, y, width, height), color)
+
+
+func words(t, x, y, size = 26, color = WHITE, font = FONT, align = 0):
+	var offset = font.get_string_size(str(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * align * .5
+	draw_string(font, Vector2(x - offset, y), str(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+func button(id, t, x, y, width, height = 54, color = NAVY, fs = 26):
+	var rect = Rect2(x, y, width, height)
+	buttons.append([rect, id])
+	box(x, y + 5, width, height, Color("10192c"))
+	var active = rect.has_point(hover) and not game.touch
+	box(x, y, width, height, WHITE if active else color)
+	words(
+		t,
+		x + width / 2,
+		y + height / 2 + fs * .34,
+		fs,
+		NAVY if active or color != NAVY else WHITE,
+		FONT,
+		1
+	)
+
+
+func _draw():
+	if not game:
+		return
+	buttons.clear()
+	var view = get_viewport_rect().size
+	scale_ui = minf(1, view.x / 1030.0)
+	w = view.x / scale_ui
+	draw_set_transform(Vector2(0, (720 - 720 * scale_ui) / 2), 0, Vector2.ONE * scale_ui)
+	match game.screen:
+		"home":
+			menu()
+		"play":
+			gameplay()
+		_:
+			panel()
+
+
+func menu():
+	var x = w * .095
+	box(x, 39, 243, 34, NAVY)
+	words("BREAKGOD  /  STUDIOS", x + 14, 64, 23, WHITE)
+	for item in [["BIG", x, 215, 157, GOLD], ["TROUBLE", x, 347, 138, WHITE]]:
+		var p = Vector2(item[1], item[2])
+		for off in [10, 0]:
+			draw_string_outline(
+				TITLE,
+				p + Vector2(0, off),
+				item[0],
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				item[3],
+				19,
+				NAVY
+			)
+		words(item[0], p.x, p.y, item[3], item[4], TITLE)
+	box(x, 368, 356, 43, NAVY)
+	words("SMALL CITY.  BIG PROBLEM.", x + 4, 401, 32, WHITE)
+	button("Rampage", "PLAY   /   RAMPAGE", x, 427, 433, 66, GOLD, 32)
+	for i in 3:
+		var t = ["Sandbox", "Challenges", "Survival"][i]
+		button(t, t.to_upper(), x + i * 147, 510, 139, 52, NAVY, 23)
+	for i in 3:
+		var t = ["Giants", "Upgrades", "Statistics"][i]
+		button(t, t.to_upper(), x + i * 147, 577, 139, 52, NAVY, 23)
+	button("Settings", "SETTINGS", x, 647, 212, 44, WHITE, 21)
+	button("Credits", "CREDITS", x + 221, 647, 212, 44, WHITE, 21)
+	box(w - 249, 647, 213, 44, NAVY)
+	words("LITTLE BOTTOM   •   UK", w - 142, 676, 21, GOLD, FONT, 1)
+
+
+func panel():
+	box(0, -400, w, 1520, Color(0.03, .08, .19, .56))
+	var x = w / 2 - 315
+	box(x, 44, 630, 636, NAVY)
+	box(x, 44, 630, 8, GOLD)
+	var name_text = game.screen.to_upper()
+	if game.screen == "result":
+		name_text = "JOB DONE!" if game.won else "THAT'S YOUR LOT"
+	words(name_text, w / 2, 127, 53, GOLD, TITLE, 1)
+	match game.screen:
+		"pause":
+			button("resume", "RESUME", x + 90, 219, 450, 70, GOLD)
+			button("finish", "END SESSION", x + 90, 316, 450, 70, WHITE)
+			words(
+				"WASD  Move    /    Shift  Sprint    /    Mouse  Look",
+				w / 2,
+				481,
+				24,
+				WHITE,
+				FONT,
+				1
+			)
+			words("LMB  Punch    /    RMB  Grab or throw", w / 2, 520, 24, WHITE, FONT, 1)
+			words("Space  Stomp    /    Q  Belly flop", w / 2, 559, 24, WHITE, FONT, 1)
+			return
+		"result":
+			words(str(game.points) + "  HAVOC", w / 2, 247, 63, WHITE, TITLE, 1)
+			words(
+				"%d wrecked    /    %d seconds" % [game.total, game.elapsed],
+				w / 2,
+				320,
+				32,
+				MINT,
+				FONT,
+				1
+			)
+			words(
+				(
+					"+%d COINS" % game.reward
+					if game.mode in ["Rampage", "Survival"]
+					else game.mode.to_upper()
+				),
+				w / 2,
+				390,
+				35,
+				GOLD,
+				FONT,
+				1
+			)
+			button("again", "GO AGAIN", x + 100, 462, 430, 68, GOLD)
+		"Sandbox":
+			for i in 6:
+				words(OPTIONS[i], x + 50, 195 + i * 58, 28)
+				button(
+					"opt" + str(i),
+					VALUES[i][game.sandbox[i]],
+					x + 316,
+					162 + i * 58,
+					260,
+					43,
+					WHITE
+				)
+			button("free", "START SANDBOX", x + 55, 530, 520, 53, GOLD)
+		"Challenges":
+			for i in 6:
+				var task = game.MISSIONS[i]
+				button(
+					"job" + str(i),
+					task + ("   /   DONE" if game.setting(task, false) else ""),
+					x + 55,
+					167 + i * 69,
+					520,
+					55,
+					WHITE
+				)
+		"Upgrades":
+			words(str(game.setting("coins")) + " COINS", w / 2, 164, 25, MINT, FONT, 1)
+			for i in 8:
+				var count = game.setting(game.UPGRADES[i])
+				words(game.UPGRADES[i], x + 60, 211 + i * 51, 26)
+				words(str(count) + " / 5", x + 272, 211 + i * 51, 26, MINT)
+				button(
+					"buy" + str(i),
+					"MAX" if count == 5 else str(game.cost(i)) + " coins",
+					x + 380,
+					181 + i * 51,
+					187,
+					38,
+					GOLD if game.setting("coins") >= game.cost(i) else WHITE,
+					23
+				)
+		"Settings":
+			var choices = [
+				"Volume   %d%%" % roundi(game.setting("volume", .7) * 100),
+				"Music   " + ("ON" if game.setting("music", true) else "OFF"),
+				"Camera shake   " + ("ON" if game.setting("shake", true) else "OFF"),
+				"Sensitivity   %.1fx" % game.setting("sens", 1.0)
+			]
+			for i in 4:
+				button("set" + str(i), choices[i], x + 90, 202 + i * 91, 450, 64, WHITE)
+		_:
+			var lines = [
+				"BREAKGOD STUDIOS",
+				"BIG TROUBLE   /   Beta",
+				"Built with Godot 4.3",
+				"Anton & Barlow Condensed   /   OFL"
+			]
+			if game.screen == "Giants":
+				lines = [
+					"BIG BARRY   /   Selected",
+					"15 metres of very poor judgement.",
+					"100 HP     •     10 STR     •     5 SPD",
+					"Special   /   Belly Flop"
+				]
+			if game.screen == "Statistics":
+				lines = []
+				for key in ["best", "runs", "smashed", "xp", "coins"]:
+					lines.append(key.to_upper() + "   /   " + str(game.setting(key)))
+			for i in lines.size():
+				words(lines[i], w / 2, 235 + i * 69, 32, MINT if i == 0 else WHITE, FONT, 1)
+	button("home", "BACK TO MENU", x + 55, 605, 520, 48, WHITE, 23)
+
+
+func meter(x, y, ratio, colour, width = 195):
+	box(x, y, width, 12, Color("374565"))
+	box(x, y, width * clampf(ratio, 0, 1), 12, colour)
+
+
+func gameplay():
+	var g = game
+	box(20, 19, 269, 112, NAVY)
+	words("BIG BARRY", 36, 53, 27, GOLD)
+	words("HP", 36, 85, 20)
+	meter(73, 72, g.health / (100 + 25 * g.upgrade(1)), RED)
+	words("SP", 36, 113, 20)
+	meter(73, 100, g.stamina / (100 + 20 * g.upgrade(3)), MINT)
+	box(w / 2 - 154, 19, 308, 76, NAVY)
+	words(str(g.points) + "  HAVOC", w / 2, 70, 42, GOLD, TITLE, 1)
+	if g.streak > 1:
+		var title = "Minor Mayhem"
+		if g.streak >= 3:
+			title = "Absolute Carnage"
+		if g.streak >= 5:
+			title = "National Emergency"
+		if g.streak >= 10:
+			title = "Proper Mental"
+		if g.streak >= 20:
+			title = "Absolute Unit"
+		box(w / 2 - 154, 96, 308, 48, GOLD)
+		words("x%d   %s" % [g.streak, title], w / 2, 130, 27, NAVY, FONT, 1)
+		meter(w / 2 - 154, 144, g.combo_time / 5, RED, 308)
+	button("pause", "II", w - 80, 19, 58, 51, WHITE)
+	var center = Vector2(w - 121, 172)
+	draw_circle(center, 87, NAVY)
+	draw_circle(center, 81, Color("455473"))
+	for o in g.city.objects:
+		var d = o.node.position - g.hero.position
+		var v = Vector2(d.x, d.z).rotated(g.yaw) * .76
+		if v.length() > 76:
+			continue
+		if o.enemy:
+			draw_circle(center + v, 4, RED)
+		elif o.sections.size():
+			draw_rect(Rect2(center + v - Vector2(6, 6), Vector2(12, 12)), Color("93a7bd"))
+		elif o.kind in ["Car", "Bus"]:
+			draw_circle(center + v, 2, GOLD)
+	draw_colored_polygon(
+		PackedVector2Array(
+			[center + Vector2(0, -10), center + Vector2(-7, 7), center + Vector2(7, 7)]
+		),
+		MINT
+	)
+	box(w - 280, 19, 190, 51, NAVY)
+	words("RESPONSE   %d / 7" % g.level, w - 184, 53, 24, WHITE, FONT, 1)
+	box(w - 227, 263, 212, 34, NAVY)
+	words(g.city.DISTRICTS[g.city.district(g.hero.position)], w - 121, 287, 23, WHITE, FONT, 1)
+	for o in g.city.objects:
+		if o.warning <= 0:
+			continue
+		var last
+		for j in 25:
+			var p = o.target + Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 24) * 6 * g.size
+			if g.camera.is_position_behind(p):
+				continue
+			var pt = project(p)
+			if last != null:
+				draw_line(last, pt, RED, 5)
+			last = pt
+		if not g.camera.is_position_behind(o.node.position):
+			var pt = project(o.node.position + Vector3.UP * 5)
+			draw_circle(pt, 17, RED)
+			words("!", pt.x, pt.y + 9, 28, WHITE, FONT, 1)
+	for label in g.labels:
+		if g.camera.is_position_behind(label.p):
+			continue
+		var pt = project(label.p)
+		words(label.text, pt.x + 2, pt.y + 3, 31, NAVY, TITLE, 1)
+		words(label.text, pt.x, pt.y, 31, GOLD, TITLE, 1)
+	var objective = {
+		"Rampage": "Smash everything. Stay alive.",
+		"Survival": "Survive   /   %ds" % g.elapsed,
+		"Sandbox": "Free play   /   Infinite health",
+		"Challenges": g.MISSIONS[g.mission]
+	}[g.mode]
+	if g.mode == "Challenges" and g.mission == 0:
+		objective = "%d / 20 cars    •    %ds" % [g.counts.get("Car", 0), 60 - g.elapsed]
+	if g.status_time > 0:
+		objective = g.status
+	box(w / 2 - 193, 603, 386, 45, NAVY)
+	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
+	var cooldown = "%.1fs" % g.special if g.special > 0 else "FLOP"
+	var grab = "THROW" if g.held else "GRAB"
+	if g.touch:
+		var root = origin if stick != -1 else Vector2(149, 561)
+		draw_circle(root, 99, Color(.07, .12, .22, .5))
+		draw_circle(root + g.move_input * 68, 38, WHITE)
+		for i in 5:
+			var x = w - [147, 259, 147, 259, 375][i]
+			var y = [595, 595, 490, 490, 490][i]
+			button(
+				["punch", "stomp", "grab", "flop", "run"][i],
+				["PUNCH", "STOMP", grab, cooldown, "RUN"][i],
+				x,
+				y,
+				102,
+				82,
+				GOLD if i == 0 else WHITE,
+				24
+			)
+	else:
+		box(w / 2 - 411, 658, 822, 45, NAVY)
+		words(
+			(
+				"WASD  MOVE     SHIFT  RUN     LMB  PUNCH     RMB  "
+				+ grab
+				+ "     SPACE  STOMP     Q  "
+				+ cooldown
+			),
+			w / 2,
+			689,
+			22,
+			GOLD,
+			FONT,
+			1
+		)
+
+
+func project(pos):
+	return local_point(game.camera.unproject_position(pos))
+
+
+func local_point(pos):
+	return (pos - Vector2(0, (720 - 720 * scale_ui) / 2)) / scale_ui
+
+
+func click(id, index):
+	var g = game
+	var i = int(id.right(1))
+	if id.begins_with("opt"):
+		g.sandbox[i] = (g.sandbox[i] + 1) % VALUES[i].size()
+	elif id.begins_with("buy"):
+		g.buy(i)
+	elif id.begins_with("job"):
+		g.mission = i
+		g.start("Challenges")
+	elif id.begins_with("set"):
+		match i:
+			0:
+				g.put("volume", fmod(g.setting("volume", .7) + .1, 1.1))
+				g.volume()
+			1:
+				g.put("music", not g.setting("music", true))
+			2:
+				g.put("shake", not g.setting("shake", true))
+			3:
+				g.put("sens", .5 + fmod(g.setting("sens", 1.0), 2))
+		g.persist()
+	else:
+		match id:
+			"home":
+				g.home()
+			"Rampage", "Survival":
+				g.start(id)
+			"free":
+				g.start("Sandbox")
+			"again":
+				g.start(g.mode)
+			"pause":
+				g.pause()
+			"resume":
+				g.resume()
+			"finish":
+				g.finish()
+			"run":
+				run = index
+				g.sprint = true
+			"punch", "grab", "flop", "stomp":
+				g.attack(id)
+			_:
+				g.screen = id
+
+
+func release_all():
+	stick = -1
+	look = -1
+	run = -1
+	game.sprint = false
+	game.move_input = Vector2.ZERO
+
+
+func turn(delta):
+	game.yaw -= delta.x * .004 * game.setting("sens", 1.0)
+	game.pitch = clampf(game.pitch + delta.y * .003 * game.setting("sens", 1.0), .12, 1.04)
+
+
+func _input(e):
+	if not game:
+		return
+	var play = game.screen == "play"
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_ESCAPE, KEY_P:
+				if play:
+					game.pause()
+				elif game.screen == "pause":
+					game.resume()
+			KEY_SPACE:
+				game.attack("stomp")
+			KEY_Q:
+				game.attack("flop")
+	elif e is InputEventMouseMotion:
+		hover = local_point(e.position)
+		if play and not game.touch:
+			turn(e.relative)
+	elif e is InputEventScreenDrag:
+		if e.index == stick:
+			game.move_input = ((local_point(e.position) - origin) / 68).limit_length()
+		if e.index == look:
+			turn(e.relative)
+	elif e is InputEventScreenTouch or e is InputEventMouseButton:
+		var finger = e is InputEventScreenTouch
+		var idx = e.index if finger else -2
+		if finger:
+			game.touch = true
+		if not e.pressed:
+			if idx == stick:
+				stick = -1
+				game.move_input = Vector2.ZERO
+			if idx == look:
+				look = -1
+			if idx == run:
+				run = -1
+				game.sprint = false
+			return
+		var p = local_point(e.position)
+		if not play or finger or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			for b in buttons:
+				if b[0].has_point(p):
+					click(b[1], idx)
+					return
+		if play:
+			if not finger and not game.touch and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				game.resume()
+			if finger:
+				if p.x < w * .43:
+					stick = idx
+					origin = p
+				else:
+					look = idx
+			elif e.button_index == MOUSE_BUTTON_LEFT:
+				game.attack("punch")
+			elif e.button_index == MOUSE_BUTTON_RIGHT:
+				game.attack("grab")

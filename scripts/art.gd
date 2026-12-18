@@ -1,0 +1,71 @@
+extends RefCounted
+
+# Bake many coloured primitives into a single reusable surface.
+var cache = {}
+var surface: SurfaceTool
+var material = StandardMaterial3D.new()
+var cube = BoxMesh.new()
+var ball = SphereMesh.new()
+
+
+func _init():
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.85
+	ball.radial_segments = 12
+	ball.rings = 7
+	for mesh in [cube, ball]:
+		cache[mesh] = mesh.surface_get_arrays(0)
+
+
+func begin():
+	surface = SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(material)
+
+
+func part(p, size, colour, round_shape = false, tilt = 0.0):
+	var a = cache[ball if round_shape else cube]
+	var rot = Basis(Vector3.BACK, tilt)
+	var col = Color(colour).srgb_to_linear()
+	for i in a[Mesh.ARRAY_INDEX]:
+		surface.set_color(col)
+		surface.set_normal(rot * (a[Mesh.ARRAY_NORMAL][i] / size).normalized())
+		surface.add_vertex(p + rot * (a[Mesh.ARRAY_VERTEX][i] * size))
+
+
+func finish(key):
+	surface.index()
+	cache[key] = surface.commit()
+	return cache[key]
+
+
+func place(parent, mesh, pos = Vector3.ZERO):
+	var n = MeshInstance3D.new()
+	n.mesh = mesh
+	parent.add_child(n)
+	n.position = pos
+	return n
+
+
+func block(parent, p, size, colour, rounded = false):
+	var key = str(colour, rounded)
+	if not cache.has(key):
+		begin()
+		part(Vector3.ZERO, Vector3.ONE, colour, rounded)
+		finish(key)
+	var n = place(parent, cache[key], p)
+	n.scale = size
+	return n
+
+
+func sign_text(parent, words, p, height, colour = "ffffff"):
+	var label = Label3D.new()
+	label.text = words
+	label.font = preload("res://assets/barlowcondensed-BarlowCondensed-Bold.ttf")
+	label.font_size = 64
+	label.pixel_size = height / 64.0
+	label.outline_size = 0
+	label.modulate = Color(colour)
+	parent.add_child(label)
+	label.position = p
+	return label

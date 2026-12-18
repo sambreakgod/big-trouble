@@ -1,0 +1,42 @@
+# Designing a good smash
+
+## The first minute
+
+Barry starts at a junction with two parked vehicles, Little Bottom Council and a row of nearby shops. An ordinary punch can wreck a car. A tower takes several hits. Pick between spending the Belly Flop cooldown early for a quick combo or keeping it available when the tanks arrive.
+
+Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 5 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. The camera shortens its boom against building bounds.
+
+## Little Bottom
+
+The 480 m grid has 40 m blocks and a 7 m outer movement margin. Districts affect building selection and signs. The railway and footbridge use simple props. The minimap shows nearby buildings in grey, vehicles in gold and threats in red.
+
+Buildings start intact. As health falls, modular floors shear sideways, compress, then disappear from the top. The final hit swaps the structure for persistent rubble. Short hit-stop, procedural percussion, pooled fragments, dust and a score popup mark the impact. Petrol and vehicles propagate damage. The destroyed object leaves the target list before secondary damage runs.
+
+| Target | Base Havoc |
+|---|---:|
+| Streetlight | 10 |
+| Car | 25 |
+| Bus | 75 |
+| House | 150 |
+| Shop | 250 |
+| Tank | 350 |
+| Office | 500 |
+| Helicopter | 750 |
+| Tower | 2,000 |
+| Robot | 5,000 |
+
+Each destruction adds one to the multiplier up to 20. Five quiet seconds reset it. The announcements change at 2, 3, 5, 10 and 20. The response advances at 1, 5, 12, 22, 36, 55 and 80 destroyed objects. Counting objects keeps high combos from immediately skipping every response tier. Each attacker locks its target for 1.6 seconds. Move outside the warning ring before impact.
+
+## Modes and rewards
+
+- Rampage lasts until Barry falls or the player ends the run.
+- Survival raises the minimum response every 22 seconds. Both scored modes award one coin per 160 points plus two per object, and one XP per ten points, rounded down.
+- Each of eight upgrades has five ranks. The next purchase costs 30 times the square of the new rank. Size increases visible scale, reach and damage together.
+- Sandbox ignores purchases, grants invulnerability and exposes six independent options. End and replay to rebuild the city. No coins or XP accrue.
+- Challenges save completion separately. The car mission adds parked targets. The tank mission holds the response at level four.
+
+## Extension points
+
+The main scene owns the session in scripts/game.gd. Swap the City generator or Giant script there. A giant supplies stats, build, animation, hand attachment and damage reaction. City owns entities, points and districts. Art batches coloured geometry by mesh key. Effects owns reusable debris, constrained ragdoll parts and sound voices. HUD translates both input schemes and draws menus, combat warnings and the minimap. Keep network services out of the local save path.
+
+The web export disables threads. Keep the web spatial indexer's threaded culling threshold above the instance count. In Godot 4.3 crossing the default threshold can leave a visible HUD over an empty sky. Run the browser test whenever changing the map or renderer.

@@ -1,0 +1,182 @@
+extends Node3D
+
+var pool = []
+var cursor = 0
+var sounds = {}
+var voices = []
+var slot = 0
+var beat = 0
+var timer = 0.0
+
+
+func build(a):
+	var random = RandomNumberGenerator.new()
+	random.seed = 43
+	for i in 124:
+		var n = a.block(
+			self,
+			Vector3.ZERO,
+			Vector3.ONE,
+			["ffb83a", "bc6350", "46516a", "fff3d3", "dad3c6"][i % 5],
+			i % 5 == 4
+		)
+		n.hide()
+		if i >= 100:
+			spare.append({"node": n})
+			continue
+		pool.append({"node": n, "life": 0.0, "v": Vector3.ZERO, "dust": i % 5 == 4})
+	for i in 12:
+		var speaker = AudioStreamPlayer.new()
+		add_child(speaker)
+		voices.append(speaker)
+	for key in ["step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat"]:
+		var wav = AudioStreamWAV.new()
+		wav.mix_rate = 22050
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		var duration = {"boom": .85, "crash": .55, "siren": 1.2, "yell": .46, "step": .19}.get(
+			key, .25
+		)
+		var data = PackedByteArray()
+		var count = int(duration * wav.mix_rate)
+		data.resize(count * 2)
+		var phase = 0.0
+		for j in count:
+			var t = float(j) / count
+			var hz = {
+				"step": 75,
+				"punch": 210,
+				"boom": 62,
+				"crash": 130,
+				"siren": 620 + 210 * sin(t * 14),
+				"yell": 730 + 130 * sin(t * 5),
+				"kick": 100,
+				"bass": 110,
+				"high": 440,
+				"hat": 900
+			}[key]
+			if key in ["step", "punch", "boom", "kick"]:
+				hz *= 1.6 - t * 1.5
+			phase += TAU * hz / wav.mix_rate
+			var noise = {"crash": .85, "boom": .47, "step": .18, "punch": .27, "hat": 1.0}.get(
+				key, 0
+			)
+			var sample = lerpf(sin(phase) + .23 * sin(phase * 2), random.randf_range(-1, 1), noise)
+			data.encode_s16(j * 2, int(24000 * sample * (1 - t) * (1 - t) * min(1, t * 80)))
+		wav.data = data
+		sounds[key] = wav
+
+
+func play(key, db = -6, pitch = 1.0):
+	var s = voices[slot]
+	slot = (slot + 1) % voices.size()
+	s.stream = sounds[key]
+	s.volume_db = db
+	s.pitch_scale = pitch
+	s.play()
+
+
+func burst(p, amount, force):
+	for i in amount:
+		var b = pool[cursor]
+		cursor = (cursor + 1) % 100
+		b.life = randf_range(.56, 1.35)
+		b.node.position = p
+		b.node.scale = Vector3.ONE * randf_range(.48, 1.8)
+		b.v = Vector3(randf_range(-1, 1), randf_range(.3, 1.5), randf_range(-1, 1)) * force
+		b.node.show()
+
+
+func tick(dt, gravity, level, music):
+	update_dolls(dt, gravity)
+	timer -= dt
+	if timer <= 0 and music:
+		timer = .16 - level * .006
+		if beat % 4 == 0:
+			play("kick", -14)
+		if beat % 2 == 0:
+			play("bass", -18, [1.0, 1.0, 1.19, 1.5, .75, .75, .89, 1.19][beat / 2])
+		if beat % 4 == 2 or level >= 3:
+			play("hat", -23)
+		if level >= 2 and beat % 3 == 0:
+			play("high", -24, [1.0, 1.19, 1.5, 2.0][beat % 4])
+		beat = (beat + 1) % 16
+	for b in pool:
+		if b.life <= 0:
+			continue
+		b.life -= dt
+		var n = b.node
+		n.position += b.v * dt
+		if b.dust:
+			b.v *= exp(-dt * 3)
+			n.scale += Vector3.ONE * dt * 4
+		else:
+			b.v.y -= gravity * dt
+			n.rotation += Vector3(4, 7, 1) * dt
+			if n.position.y < .5:
+				n.position.y = .5
+				b.v.y = abs(b.v.y) * .4
+		if b.life < .25:
+			n.scale *= maxf(0, 1 - 9 * dt)
+		if b.life <= 0:
+			n.hide()
+
+
+# Small jointed ragdolls use position constraints and a floor instead of a physics server.
+var dolls = []
+var spare = []
+const BONES = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5]]
+
+
+func tumble(p, scale_factor):
+	if dolls.size() >= 4:
+		return
+	var doll = {"parts": [], "life": 1.65, "size": scale_factor}
+	var launch = Vector3(randf_range(-9, 9), 12, randf_range(-9, 9))
+	for offset in [
+		Vector3.ZERO,
+		Vector3.UP,
+		Vector3.LEFT,
+		Vector3.RIGHT,
+		Vector3(-.6, -.8, 0),
+		Vector3(.6, -.8, 0)
+	]:
+		var part = spare.pop_back()
+		part.node.show()
+		part.node.position = p + Vector3.UP * scale_factor * 2 + offset * scale_factor
+		part.node.scale = Vector3.ONE * scale_factor * .68
+		doll.parts.append(
+			{"piece": part, "speed": launch + Vector3(randf_range(-5, 5), randf_range(-5, 5), 0)}
+		)
+	dolls.append(doll)
+
+
+func update_dolls(dt, gravity):
+	if dt <= 0:
+		return
+	for doll in dolls.duplicate():
+		doll.life -= dt
+		var parts = doll.parts
+		var old = []
+		for limb in parts:
+			var n = limb.piece.node
+			old.append(n.position)
+			limb.speed.y -= gravity * dt
+			n.position += limb.speed * dt
+		for iteration in 3:
+			for bone in BONES:
+				var a = parts[bone[0]].piece.node
+				var b = parts[bone[1]].piece.node
+				var delta = b.position - a.position
+				var correction = delta.normalized() * (delta.length() - doll.size) * .5
+				a.position += correction
+				b.position -= correction
+		for i in parts.size():
+			var limb = parts[i]
+			var n = limb.piece.node
+			n.position.y = maxf(n.position.y, doll.size * .34)
+			limb.speed = (n.position - old[i]) / dt * .98
+			if doll.life <= 0:
+				n.hide()
+				spare.append(limb.piece)
+		if doll.life <= 0:
+			dolls.erase(doll)

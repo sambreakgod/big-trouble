@@ -1,0 +1,636 @@
+extends Node3D
+
+const Giant = preload("res://scripts/barry.gd")
+const City = preload("res://scripts/city.gd")
+var profile = "user://barry.cfg"
+const UPGRADES = ["Strength", "Health", "Speed", "Stamina", "Throw", "Stomp", "Cooldown", "Size"]
+const MISSIONS = [
+	"20 cars in 60 seconds",
+	"Reach a x10 combo",
+	"Flatten the council",
+	"Destroy five tanks",
+	"Bus into an office",
+	"Flatten every shop"
+]
+const WAVES = [
+	["Police", "Officer"],
+	["Roadblock", "Police"],
+	["Truck", "Armour"],
+	["Tank", "Helicopter"],
+	["Jet", "Armour"],
+	["Robot", "Tank"],
+	["Rival", "Robot"]
+]
+var art = preload("res://scripts/art.gd").new()
+var fx = preload("res://scripts/effects.gd").new()
+var hud = preload("res://scripts/hud.gd").new()
+var camera = Camera3D.new()
+var rooftop
+var shadow
+var preview = Node3D.new()
+var hero = Giant.new()
+var city
+var save = ConfigFile.new()
+var screen = "home"
+var mode = ""
+var sandbox = [1, 1, 2, 2, 1, 1]
+var mission = 0
+var yaw = 0.0
+var pitch = .46
+var time = 0.0
+var elapsed = 0.0
+var health = 100.0
+var stamina = 100.0
+var size = 1.0
+var held
+var action = ""
+var duration = 0.0
+var remaining = 0.0
+var special = 0.0
+var shake = 0.0
+var freeze = 0.0
+var points = 0
+var total = 0
+var streak = 0
+var combo_time = 0.0
+var level = 0
+var spawn_timer = 0.0
+var step_timer = 0.0
+var counts = {}
+var labels = []
+var reward = 0
+var won = false
+var boss_sent = false
+var gravity = 36.0
+var move_input = Vector2.ZERO
+var sprint = false
+var touch = DisplayServer.is_touchscreen_available()
+var status = ""
+var status_time = 0.0
+
+
+func setting(key, default_value = 0):
+	return save.get_value("player", key, default_value)
+
+
+func put(key, value):
+	save.set_value("player", key, value)
+
+
+func persist():
+	if save.save(profile) != OK:
+		notify("Storage unavailable")
+
+
+func upgrade(i):
+	return 0 if mode == "Sandbox" else setting(UPGRADES[i])
+
+
+func cost(i):
+	return 30 * (1 + setting(UPGRADES[i])) ** 2
+
+
+func buy(i):
+	if setting(UPGRADES[i]) < 5 and setting("coins") >= cost(i):
+		put("coins", setting("coins") - cost(i))
+		put(UPGRADES[i], setting(UPGRADES[i]) + 1)
+		persist()
+		fx.play("high")
+
+
+func _ready():
+	save.load(profile)
+	put("giants", ["Big Barry"])
+	volume()
+	var env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("69d4fc")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("fff5f2")
+	env.ambient_light_energy = .56
+	env.fog_enabled = true
+	env.fog_light_color = Color("a3e5fc")
+	env.fog_density = .003
+	camera.environment = env
+	camera.far = 190
+	add_child(camera)
+	var sun = DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees = Vector3(-48, -38, 0)
+	sun.light_energy = .83
+	sun.shadow_enabled = not touch and not OS.has_feature("web")
+	sun.directional_shadow_max_distance = 90
+	add_child(fx)
+	fx.build(art)
+	add_child(hero)
+	hero.build(art)
+	shadow = art.block(self, Vector3.ZERO, Vector3(10, .07, 7), "293249", true)
+	add_child(preview)
+	var backdrop = City.new()
+	preview.add_child(backdrop)
+	backdrop.art = art
+	for i in range(-7, 8):
+		backdrop.building(
+			Vector3(i * 23, -24, -49 - abs(i % 3) * 15),
+			"Tower" if i % 3 else "Office",
+			City.PALETTE[abs(i + 2) % 7]
+		)
+		var b = backdrop.building(
+			Vector3(i * 7, 1.3, 7 + abs(i % 2) * 2),
+			"House" if i % 2 else "Shop",
+			City.PALETTE[abs(i + 3) % 7]
+		)
+		b.node.scale = Vector3.ONE * .32
+		if i == 0:
+			rooftop = b.node
+	for i in range(-7, 8):
+		for k in 3:
+			art.block(
+				preview,
+				Vector3(i * 22 + k * 5, 20 + (i * i % 3) * 5 + k % 2 * 2, -30),
+				Vector3(13, 4 + k * 2, 6),
+				"fff9e6",
+				true
+			)
+	add_child(hud)
+	hud.game = self
+	home()
+
+
+func volume():
+	AudioServer.set_bus_volume_db(0, linear_to_db(setting("volume", .7)))
+
+
+func home():
+	screen = "home"
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if city:
+		city.queue_free()
+		city = null
+	shadow.hide()
+	preview.show()
+	fx.hide()
+	hero.position = Vector3.ZERO
+	hero.rotation.y = -.4
+	hero.scale = Vector3.ONE
+	camera.fov = 43
+	camera.position = Vector3(-8, 8, 25)
+	camera.look_at(Vector3(-6, 7, 0))
+	labels.clear()
+
+
+func start(which):
+	mode = which
+	preview.hide()
+	shadow.show()
+	fx.show()
+	if city:
+		city.queue_free()
+	city = City.new()
+	add_child(city)
+	var free = mode == "Sandbox"
+	city.generate(art, sandbox[2] * 24 if free else 54, sandbox[3] * 16 if free else 40)
+	if mode == "Challenges" and mission == 0:
+		for j in range(-5, 6):
+			for side in [-1, 1]:
+				city.vehicle("Car", Vector3(side * 5, 0, j * 15))
+	size = [.75, 1.0, 1.5, 2.0][sandbox[1]] if free else 1 + .12 * upgrade(7)
+	gravity = [15, 36, 66][sandbox[4]] if free else 36
+	hero.scale = Vector3.ONE * size
+	shadow.scale = Vector3(10, .07, 7) * size
+	hero.position = Vector3.ZERO
+	hero.rotation.y = PI
+	health = Giant.STATS.health + 25 * upgrade(1)
+	stamina = Giant.STATS.stamina + 20 * upgrade(3)
+	held = null
+	action = ""
+	remaining = 0
+	special = 0
+	shake = 0
+	freeze = 0
+	points = 0
+	total = 0
+	streak = 0
+	combo_time = 0
+	level = 0
+	spawn_timer = 0
+	elapsed = 0
+	yaw = 0
+	pitch = .46
+	counts.clear()
+	labels.clear()
+	boss_sent = false
+	status_time = 0
+	won = false
+	reward = 0
+	camera.fov = 66
+	resume()
+	update_camera()
+
+
+func resume():
+	screen = "play"
+	if not touch:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func pause():
+	screen = "pause"
+	hud.release_all()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func finish(success = false):
+	if screen != "play" and screen != "pause":
+		return
+	won = success
+	screen = "result"
+	hud.release_all()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if mode in ["Rampage", "Survival"]:
+		reward = int(points / 160) + total * 2
+		put("coins", setting("coins") + reward)
+		put("xp", setting("xp") + int(points / 10))
+		put("best", max(points, setting("best")))
+		put("runs", setting("runs") + 1)
+		put("smashed", setting("smashed") + total)
+	elif mode == "Challenges" and won:
+		put(MISSIONS[mission], true)
+	persist()
+	action = "dance" if won or health > 0 else "down"
+	remaining = 1
+
+
+func notify(words):
+	status = words
+	status_time = 1.6
+
+
+func forward():
+	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
+
+
+func attack(what):
+	if screen != "play" or remaining > 0:
+		return
+	if what == "flop" and special > 0:
+		return
+	if what == "grab":
+		if held:
+			what = "throw"
+		else:
+			var dist = 14 * size
+			for o in city.objects:
+				if (
+					o.kind not in ["Bus", "Car", "Train", "Police", "Truck", "Tank", "Armour"]
+					or o.velocity != Vector3.ZERO
+				):
+					continue
+				var d = hero.position.distance_to(o.node.position)
+				if d < dist:
+					held = o
+					dist = d
+			if not held:
+				notify("Get closer to a vehicle")
+				return
+			held.held = true
+			held.warning = 0
+			held.speed = 0
+	if what == "flop":
+		special = 12 - upgrade(6) * 1.4
+	action = what
+	duration = {"punch": .38, "stomp": .69, "grab": .36, "throw": .4, "flop": 1.03}[what]
+	remaining = duration
+
+
+func power():
+	return (
+		Giant.STATS.strength
+		* size
+		* (1 + .32 * upgrade(0))
+		* ([.5, 1.0, 2.0, 5.0][sandbox[5]] if mode == "Sandbox" else 1.0)
+	)
+
+
+func impact():
+	var p = hero.position
+	if action == "throw" and held:
+		held.held = false
+		held.node.position = p + forward() * 6 * size + Vector3.UP * 8 * size
+		held.velocity = forward() * (44 + upgrade(4) * 7) + Vector3.UP * 8
+		held = null
+		fx.play("punch")
+		return
+	if action == "grab":
+		return
+	var radius = 7.0
+	var damage = power() * 1.7
+	match action:
+		"punch":
+			p += forward() * 8 * size
+		"stomp":
+			radius = 15 + upgrade(5) * 2
+			damage *= 1.25
+		"flop":
+			radius = 32
+			damage *= 4
+			p += forward() * 4 * size
+	fx.play("punch" if action == "punch" else "boom", 0)
+	fx.burst(p + Vector3.UP * 2, 12, 9)
+	shake = .36 if action == "punch" else .85
+	blast(p, radius * size, damage)
+
+
+func blast(p, radius, damage):
+	for o in city.objects.duplicate():
+		if o.hp <= 0 or o.held:
+			continue
+		var delta = o.node.position - p
+		delta.y = maxf(0, abs(delta.y) - 12 * size)
+		if delta.length() < radius + o.radius:
+			hit(o, damage)
+
+
+func hit(o, damage):
+	if o.hp <= 0:
+		return
+	o.hp -= damage
+	var n = o.node
+	var p = n.position
+	freeze = .045
+	if o.hp > 0:
+		o.stage = clampi(ceili(3 * (1.0 - float(o.hp) / o.max_hp)), 1, 3)
+		if o.sections.size():
+			n.rotation.z = o.stage * .053
+			for i in o.sections.size():
+				var floor_piece = o.sections[i]
+				floor_piece.position.x = sin(i * 3.5) * o.stage * 1.2
+				floor_piece.position.y = i * (4 - .64 * o.stage)
+				floor_piece.visible = o.stage < 3 or i < ceili(o.sections.size() * .6)
+			if o.sections.size() == 1:
+				n.scale.y = 1 - .21 * o.stage
+		fx.burst(p + Vector3.UP * 5, 9, 10)
+		return
+	city.objects.erase(o)
+	if o.sections.size():
+		city.buildings.erase(o)
+		for i in 7:
+			var stone = art.block(
+				city,
+				p + Vector3(randf_range(-8, 8), 1, randf_range(-8, 8)),
+				Vector3(randf_range(3, 7), randf_range(1, 4), 4),
+				["8e6670", "c48565", "59637b"][i % 3]
+			)
+			stone.rotation = Vector3(randf(), randf() * 3, randf())
+		fx.play("boom", -3, randf_range(.7, 1.2))
+	else:
+		fx.play("crash", -8, randf_range(.8, 1.4))
+	fx.burst(p + Vector3.UP * 3, 22, 14)
+	n.queue_free()
+	streak = mini(streak + 1, 20)
+	combo_time = 5
+	total += 1
+	var gain = City.POINTS[o.kind] * streak
+	points += gain
+	counts[o.kind] = counts.get(o.kind, 0) + 1
+	if o.get("hall", false):
+		counts.hall = true
+	labels.append({"p": p + Vector3.UP * 6, "text": "+" + str(gain), "life": 1.24})
+	shake = .65
+	if o.kind in ["Rival", "Robot", "Officer"]:
+		fx.tumble(p, 1.1 if o.kind == "Officer" else 5.0)
+	if o.kind in ["Petrol", "Tank", "Bus", "Car", "Truck", "Robot"]:
+		blast(p, 17 if o.kind == "Petrol" else 8, 23)
+
+
+func response(dt):
+	if mode == "Sandbox" and not sandbox[0]:
+		return
+	var next = 0
+	for minimum in [1, 5, 12, 22, 36, 55, 80]:
+		if total >= minimum:
+			next += 1
+	if mode == "Survival":
+		next = maxi(next, mini(7, 1 + int(elapsed / 22)))
+	if mode == "Challenges" and mission == 3:
+		next = 4
+	if next > level:
+		level = next
+		spawn_timer = 0
+		fx.play("siren", -9)
+		notify("Response %d   /   %s inbound!" % [level, WAVES[level - 1][0]])
+	if not level:
+		return
+	spawn_timer -= dt
+	if spawn_timer > 0:
+		return
+	spawn_timer = maxf(2.4, 6 - level * .53)
+	var active = 0
+	for o in city.objects:
+		if o.enemy:
+			active += 1
+	for kind in WAVES[level - 1]:
+		if active >= 10:
+			break
+		if kind == "Rival" and boss_sent:
+			continue
+		if kind == "Rival":
+			boss_sent = true
+		var pos = hero.position + forward().rotated(Vector3.UP, randf_range(-1.7, 1.7)) * 32
+		if kind in ["Jet", "Helicopter"]:
+			pos.y = 14
+		city.vehicle(kind, pos, true)
+		active += 1
+
+
+func enemy_step(o, dt):
+	var n = o.node
+	var delta = hero.position - n.position
+	delta.y = 0
+	var melee = o.kind in ["Robot", "Rival", "Officer", "Roadblock"]
+	if o.warning > 0:
+		o.warning -= dt
+		if o.warning <= 0:
+			fx.burst(o.target, 8, 9)
+			fx.play("punch", -9)
+			if hero.position.distance_to(o.target) < 6 * size:
+				hero.hurt = .24
+				shake = .46
+				if mode != "Sandbox":
+					health -= 4 + level
+			o.cool = 3.4
+		return
+	n.rotation.y = atan2(delta.x, delta.z)
+	o.cool -= dt
+	if delta.length() > (8 if melee else 18):
+		n.position += delta.normalized() * dt * (6 + level)
+	elif o.cool <= 0:
+		o.warning = 1.6
+		o.target = hero.position + Vector3.UP * .3
+
+
+func simulate(dt):
+	response(dt)
+	for o in city.objects.duplicate():
+		if o.hp <= 0 or o.held:
+			continue
+		var n = o.node
+		if o.velocity != Vector3.ZERO:
+			o.velocity.y -= gravity * dt
+			n.position += o.velocity * dt
+			n.rotation.x += dt * 8
+			var collision = n.position.y < 1
+			for target in city.objects:
+				if target == o or target.held:
+					continue
+				var diff = target.node.position - n.position
+				if (
+					abs(diff.y) < maxi(4, target.sections.size() * 4 + 2)
+					and Vector2(diff.x, diff.z).length() < target.radius + 2
+				):
+					if target.kind == "Office" and o.kind == "Bus":
+						counts.bus_hit = true
+					hit(target, 110)
+					collision = true
+					break
+			if collision and o.hp > 0:
+				blast(n.position, 12, 100)
+				if o.hp > 0:
+					hit(o, 999)
+		elif o.enemy:
+			enemy_step(o, dt)
+		elif o.speed:
+			n.position += n.basis.z * o.speed * dt
+			n.position.x = wrapf(n.position.x, -245, 245)
+			n.position.z = wrapf(n.position.z, -245, 245)
+	for person in city.civilians:
+		var away = person.position - hero.position
+		var flee = away.length() < 26
+		person.position += (away.normalized() * 7 if flee else Vector3.BACK * 1.8) * dt
+		person.rotation.z = sin(time * 18) * (.47 if flee else .11)
+		if absf(person.position.x) > 248:
+			person.position.x = -signf(person.position.x) * 238
+		person.position.z = wrapf(person.position.z, -245, 245)
+		if flee and randf() < .19 * dt:
+			fx.play("yell", -16, randf_range(.8, 1.5))
+
+
+func update_camera():
+	var pivot = hero.position + Vector3.UP * 8 * size
+	var offset = (-forward() * cos(pitch) + Vector3.UP * sin(pitch)) * 28 * size
+	# Shorten the boom before it crosses an intact building.
+	var distance = offset.length()
+	for o in city.buildings:
+		if o.node.position.distance_squared_to(hero.position) > 6400:
+			continue
+		var box = AABB(
+			o.node.position - Vector3(10, 0, 10), Vector3(20, o.sections.size() * 4 + 3, 20)
+		)
+		var wall = box.intersects_segment(pivot, pivot + offset)
+		if wall != null:
+			distance = minf(distance, pivot.distance_to(wall) - 1)
+	camera.position = pivot + offset.normalized() * maxf(2, distance)
+	hero.visible = distance > 6 * size
+	if setting("shake", true):
+		camera.position += Vector3(randf() - .5, randf() - .5, 0) * shake
+	camera.look_at(pivot)
+
+
+func _process(delta):
+	var dt = minf(.06, delta)
+	time += dt
+	hud.queue_redraw()
+	if preview.visible:
+		hero.show()
+		var swing = clampf((fmod(time, 8) - 6) * 1.4, 0, 1)
+		hero.animate(dt, 0, "punch", swing, false)
+		rooftop.rotation.z = .34 * sin(PI * clampf((swing - .44) * 2, 0, 1))
+		hero.rotation.y = -.39 + .12 * sin(time)
+		return
+	if screen == "result":
+		remaining = maxf(0, remaining - dt)
+		hero.animate(dt, 1, action, 1 - remaining, false)
+		return
+	if screen != "play":
+		return
+	if freeze > 0:
+		freeze -= dt
+		return
+	elapsed += dt
+	status_time -= dt
+	shake = maxf(0, shake - 2 * dt)
+	special = maxf(0, special - dt)
+	combo_time -= dt
+	if combo_time <= 0:
+		streak = 0
+	var axis = (
+		move_input
+		+ Vector2(
+			int(Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_A)),
+			int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W))
+		)
+	)
+	var pace = axis.limit_length().length()
+	if pace > 0 and (sprint or Input.is_key_pressed(KEY_SHIFT)) and stamina > 1:
+		pace *= 2.2
+		stamina -= dt * 16
+	else:
+		stamina = minf(100 + 20 * upgrade(3), stamina + dt * 12)
+	var pos = (
+		hero.position
+		+ (
+			Vector3(axis.x, 0, axis.y).normalized().rotated(Vector3.UP, yaw)
+			* dt
+			* pace
+			* (Giant.STATS.speed + upgrade(2))
+		)
+	)
+	for o in city.buildings:
+		var diff = pos - o.node.position
+		if abs(diff.x) < 10 + 3 * size and abs(diff.z) < 9.5 + 3 * size:
+			if abs(diff.x) > abs(diff.z):
+				pos.x = o.node.position.x + sign(diff.x) * (10 + 3 * size)
+			else:
+				pos.z = o.node.position.z + sign(diff.z) * (9.5 + 3 * size)
+	hero.position = pos.clamp(Vector3(-247, 0, -247), Vector3(247, 0, 247))
+	shadow.position = hero.position + Vector3.UP * .15
+	hero.rotation.y = yaw + PI
+	step_timer -= dt * pace
+	if step_timer <= 0 and pace > 0:
+		step_timer = .42
+		fx.play("step", -8)
+		fx.burst(pos, 2, 3)
+	if remaining > 0:
+		var contact = duration * (.25 if action in ["stomp", "flop"] else .52)
+		if remaining > contact and remaining - dt <= contact:
+			impact()
+		remaining = maxf(0, remaining - dt)
+		if remaining <= 0:
+			action = ""
+	hero.animate(dt, pace, action, 1 - remaining / maxf(.01, duration), held != null)
+	if held:
+		held.node.position = hero.hand.global_position
+		held.node.rotation = Vector3(0, yaw + PI / 2, 0)
+	simulate(dt)
+	fx.tick(dt, gravity, level, setting("music", true))
+	update_camera()
+	for label in labels.duplicate():
+		label.life -= dt
+		label.p.y += dt * 6
+		if label.life <= 0:
+			labels.erase(label)
+	if health <= 0:
+		finish()
+	elif mode == "Challenges":
+		var done = [
+			counts.get("Car", 0) >= 20,
+			streak >= 10,
+			counts.has("hall"),
+			counts.get("Tank", 0) >= 5,
+			counts.has("bus_hit"),
+			counts.get("Shop", 0) >= city.shop_count
+		]
+		if done[mission]:
+			finish(true)
+		elif mission == 0 and elapsed >= 60:
+			finish()
