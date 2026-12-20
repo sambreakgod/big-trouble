@@ -285,7 +285,7 @@ func step_wave(dt):
 
 
 func reset():
-	fire_tick(1)
+	fire_tick(2)
 	wave_time = 0
 	wave.hide()
 	for piece in pool:
@@ -299,6 +299,7 @@ func reset():
 
 
 # One reusable mesh per fireball, regardless of how many vehicles chain together.
+var smoke = []
 var fireballs = []
 var next_fire = 0
 
@@ -313,10 +314,19 @@ func build_fire(art):
 	for i in 6:
 		var n = art.place(self, mesh)
 		n.hide()
+		var cloud = art.block(self, Vector3.ZERO, Vector3.ONE, "53556a", true)
+		cloud.hide()
+		smoke.append({"node": cloud, "life": 0.0, "power": 0.0})
 		fireballs.append({"node": n, "life": 0.0, "power": 0.0})
 
 
 func explode(p, power):
+	var cloud = smoke[next_fire]
+	cloud.life = 1.8
+	cloud.power = power
+	cloud.node.position = p + Vector3.UP * 2
+	cloud.node.scale = Vector3.ONE
+	cloud.node.show()
 	var f = fireballs[next_fire]
 	next_fire = (next_fire + 1) % fireballs.size()
 	f.node.position = p + Vector3.UP * 1.3
@@ -327,6 +337,15 @@ func explode(p, power):
 
 
 func fire_tick(dt):
+	for cloud in smoke:
+		if cloud.life <= 0:
+			continue
+		cloud.life -= dt
+		if cloud.life <= 0:
+			cloud.node.hide()
+			continue
+		cloud.node.position += Vector3(2, 7, 0) * dt
+		cloud.node.scale = Vector3(1, 1.35, 1) * cloud.power * .63 * sin(PI * cloud.life / 1.8)
 	for f in fireballs:
 		if f.life <= 0:
 			continue

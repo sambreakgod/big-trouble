@@ -10,13 +10,22 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 |---|---|---|
 | Walk and look | WASD and mouse | Left stick and right swipe |
 | Sprint | Hold Shift | Hold Run |
+| Jump | E | Jump |
+| Ground slam | Space while airborne | Slam while airborne |
 | Punch | Left click | Punch |
+| Charged follow-up | Hold left click, release at the prompt | Hold Punch, release at the prompt |
 | Stomp | Space | Stomp |
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
 | Giant special | Q | Flop, Spin, Riff, Kick, Fuss or Roar |
 | Pause | P or Escape | II |
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### Beta 0.6 • Maximum Mayhem
+
+Press **E** at the opening junction, then hit **Space** in midair to slam into the street. On mobile, **Jump** changes the Stomp button to **Slam**. Sprint five metres to see **Ram Ready**, then run straight into a shop or house. Offices still stop you.
+
+Use Grab near a helicopter or a red fuel tanker. If there are no vehicles in reach, grab a chunk from a collapsed building. Each rubble pile supplies one throw. Head east to Little Bottom Rail for two moving trains and three destructible footbridges. A full day lasts 150 seconds of gameplay.
 
 ### Beta 0.5
 
@@ -72,6 +81,6 @@ Pull requests to main run the Godot checks and attach the web build. Pushes to m
 
 ## Scope
 
-The beta includes Rampage, configurable Sandbox, Survival and seven Challenges. Four giants are playable. Civilian vehicles turn left and brake at junctions. Cars can still overlap at merges and pedestrians follow fixed pavement loops. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Fast mode uses a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
+The beta includes Rampage, configurable Sandbox, Survival and seven Challenges. Six giants are playable. Civilian vehicles turn left and brake at junctions. Cars can still overlap at merges and pedestrians follow fixed pavement loops. Ground responders avoid intact buildings but can overlap each other. Aircraft use simplified flight paths. Effects and sounds are generated in code. Fast mode uses a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
 
 See [game design](GAME_DESIGN.md), [roadmap](ROADMAP.md), [changes](CHANGELOG.md) and [Sam's playtest guide](docs/FOR_SAM.md). The original models use primitive geometry. Anton and Barlow Condensed are bundled under their respective SIL Open Font Licenses in assets.

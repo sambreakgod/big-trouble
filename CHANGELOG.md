@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 beta • Maximum Mayhem
+
+- Added jumping, ground slams, sprint impacts and a charged punch follow-up to all six giants.
+- Made helicopters and rubble throwable. Added explosive tankers, pooled smoke and longer-range falling slab damage.
+- Added two-way rail traffic, tracks, more breakable footbridges and a day/night cycle.
+- Limited scenery searches for blasts and thrown objects to nearby blocks.
+
 ## 0.5.0 beta
 
 - Added a timed punch chain with a cross and a wide Haymaker for all six giants.

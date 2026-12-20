@@ -1,5 +1,6 @@
 extends Node3D
 
+const RAILS = [154, 166]
 const POINTS = {
 	"Wheel": 1200,
 	"Lamp": 10,
@@ -17,6 +18,7 @@ const POINTS = {
 	"Officer": 35,
 	"Roadblock": 60,
 	"Truck": 160,
+	"Tanker": 180,
 	"Armour": 225,
 	"Jet": 950,
 	"Rival": 8000,
@@ -56,7 +58,9 @@ var art
 var sights = preload("res://scripts/landmarks.gd").new()
 var collapse = preload("res://scripts/collapse.gd").new()
 var streets = preload("res://scripts/streets.gd").new()
-var objects = []
+var stones = []
+var blocks = {}
+var widest = 0.0
 var plots = {}
 var buildings_near = []
 var last_block = Vector2i(1000, 1000)
@@ -89,7 +93,30 @@ func district(p):
 	return clampi(floori((p.z + 240) / 160), 0, 2) * 3 + clampi(floori((p.x + 240) / 160), 0, 2)
 
 
-func create(kind, p, r, hp):
+# Static scenery stays in 40 m blocks. Snapshot only nearby blocks plus
+# movers so secondary explosions can safely remove targets during iteration.
+func targets(p, radius):
+	var extent = Vector3.ONE * (radius + widest)
+	var first = block_id(p - extent)
+	var last = block_id(p + extent)
+	var found = []
+	for x in range(first.x, last.x + 1):
+		for z in range(first.y, last.y + 1):
+			var bucket = blocks.get(Vector2i(x, z))
+			if bucket:
+				found.append_array(bucket)
+	found.append_array(movers)
+	return found
+
+
+func remove_target(o):
+	if o.mobile:
+		movers.erase(o)
+	else:
+		blocks[block_id(o.node.position)].erase(o)
+
+
+func create(kind, p, r, hp, mobile = false):
 	var n = Node3D.new()
 	add_child(n)
 	n.position = p
@@ -107,7 +134,15 @@ func create(kind, p, r, hp):
 		"warning": 0.0,
 		"velocity": Vector3.ZERO
 	}
-	objects.append(obj)
+	obj.mobile = mobile
+	if mobile:
+		movers.append(obj)
+	else:
+		var block = block_id(p)
+		if not blocks.has(block):
+			blocks[block] = []
+		blocks[block].append(obj)
+		widest = maxf(widest, r)
 	return obj
 
 
@@ -175,7 +210,7 @@ func building(p, kind, colour, sign_name = ""):
 
 
 func prop(kind, p):
-	var obj = create(kind, p, 1.6, 6)
+	var obj = create(kind, p, 9 if kind == "Bridge" else 1.6, 6)
 	var n = obj.node
 	match kind:
 		"Tree":
@@ -195,8 +230,9 @@ func prop(kind, p):
 			art.block(n, Vector3.UP * 6, Vector3(3, 5, 3), "499591", true)
 			art.block(n, Vector3.UP * 9, Vector3(2, 2, 2), "499591", true)
 		"Bridge":
-			obj.radius = 9
 			obj.hp = 30
+			obj.max_hp = 30
+			obj.height = 8
 			art.block(n, Vector3.UP * 6, Vector3(26, 1.4, 4), "ed5546")
 			for s in [-1, 1]:
 				art.block(n, Vector3(11 * s, 3, 0), Vector3(2, 6, 4), CREAM)
@@ -204,17 +240,34 @@ func prop(kind, p):
 	return obj
 
 
+func pick_stone(p, reach):
+	var closest = null
+	for pile in stones:
+		var d = pile.position.distance_to(p)
+		if d < reach:
+			closest = pile
+			reach = d
+	if closest == null:
+		return null
+	stones.erase(closest)
+	closest.scale.y *= .64
+	var chunk = create("Stone", closest.position, 2, 9, true)
+	art.block(chunk.node, Vector3.ZERO, Vector3(5, 3, 3), "966052")
+	art.block(chunk.node, Vector3.UP * 1.6, Vector3(5.5, .6, 3.5), CREAM)
+	return chunk
+
+
 func vehicle(kind, p, enemy = false):
-	var heavy = kind in ["Bus", "Train", "Tank", "Truck", "Armour", "Helicopter", "Jet"]
+	var heavy = kind in ["Bus", "Train", "Tanker", "Tank", "Truck", "Armour", "Helicopter", "Jet"]
 	var obj = create(
 		kind,
 		p,
 		3 if heavy else 2,
 		{"Tank": 35, "Robot": 90, "Rival": 200, "Jet": 25, "Armour": 26, "Helicopter": 22}.get(
 			kind, 10
-		)
+		),
+		true
 	)
-	movers.append(obj)
 	obj.enemy = enemy
 	obj.range_radius = {"Tank": 7.5, "Rival": 9.5, "Jet": 8.0, "Officer": 4.5}.get(kind, 6.0)
 	obj.orbit = 1 if rng.randf() > .5 else -1
@@ -224,7 +277,7 @@ func vehicle(kind, p, enemy = false):
 		obj.brain.build(art, obj)
 		return obj
 	var colour = "52664b" if enemy else PALETTE[rng.randi() % 7]
-	if kind in ["Bus", "Train"]:
+	if kind in ["Bus", "Train", "Tanker"]:
 		colour = "e7363e"
 	if kind in ["Police", "Officer"]:
 		colour = "255bbb"
@@ -253,21 +306,41 @@ func vehicle(kind, p, enemy = false):
 						true
 					)
 			match kind:
+				"Tanker":
+					art.part(Vector3(0, 2.32, -1), Vector3(3.5, 3.5, 6.65), "fff4d6", true)
+					art.part(Vector3(0, 2.32, -1), Vector3(3.6, 3.6, 1.38), "ff632e", true)
+					art.part(Vector3(0, 2.2, 3), Vector3(2.8, 2.7, 2), colour)
+					art.part(Vector3(0, 2.7, 4), Vector3(2.5, 1, .15), INK)
 				"Police":
 					art.part(Vector3.UP * 2.9, Vector3(2, .49, .56), "ff2941")
 					art.part(Vector3.UP * 1.31, Vector3(2.71, .48, 4.03), "fff550")
-				"Bus", "Train":
+				"Train":
+					art.part(Vector3.UP * 2.26, Vector3(2.8, 2.6, 8.2), "246392")
+					art.part(Vector3.UP * 2.7, Vector3(2.88, .98, 7.9), INK)
+					art.part(Vector3(0, 1.8, 4.1), Vector3(2.82, 2.55, .32), "ffbf29")
+					art.part(Vector3(0, 2.5, 4.3), Vector3(2.48, 1, .14), INK)
+					for i in range(-3, 4, 2):
+						art.part(Vector3(0, 2.7, i), Vector3(2.92, 1, .22), CREAM)
+				"Bus":
 					art.part(Vector3.UP * 3.44, Vector3(2.6, 1.45, 7.93), colour)
 					art.part(Vector3.UP * 3.5, Vector3(2.7, .89, 7.18), INK)
 				"Tank", "Armour":
 					art.part(Vector3(0, 2.54, 3), Vector3(.63, .63, 7), INK)
-				"Jet", "Helicopter":
+				"Helicopter":
+					art.part(Vector3(0, 2, 2), Vector3(3.8, 3.6, 5.1), colour, true)
+					art.part(Vector3(0, 2.4, 3.3), Vector3(3.55, 2.45, 3), INK, true)
+					art.part(Vector3(0, 2, -4), Vector3(.8, .8, 5), colour)
+					art.part(Vector3(0, 2.8, -6), Vector3(.49, 2.48, 1.2), "ffbf29")
+					art.part(Vector3.UP * 3.64, Vector3(.57, 1.7, .57), INK)
+				"Jet":
 					art.part(Vector3.UP * 3, Vector3(11, .35, 1.55), INK)
 					art.part(Vector3(0, 3, -4), Vector3(.5, 3, 2), colour)
 				"Roadblock":
 					art.part(Vector3.UP * 2, Vector3(10, 1, 1), "ff5432")
 		art.finish(key)
 	var model = art.place(obj.node, art.cache[key])
+	if kind == "Helicopter":
+		obj.rotor = art.block(obj.node, Vector3.UP * 4.58, Vector3(12, .18, .67), INK)
 	if kind == "Officer":
 		model.scale = Vector3.ONE * .18
 	return obj
@@ -299,6 +372,11 @@ func generate(a, traffic, crowd):
 				for offset in [12, 20, 28]:
 					art.paint(Vector3(x, .06, k * 40 + offset), Vector3(.26, .04, 4), CREAM)
 					art.paint(Vector3(k * 40 + offset, .06, x), Vector3(4, .04, .26), CREAM)
+		for track in RAILS:
+			for side in [-1, 1]:
+				art.paint(Vector3(track + side * .97, .12, 0), Vector3(.22, .02, 490), "ccd7ed")
+			for z in range(-244, 245, 3):
+				art.paint(Vector3(track, .10, z), Vector3(3.44, .02, .45), "412938")
 		art.finish("roads")
 	art.place(self, art.cache["roads"])
 	for x in range(-6, 6):
@@ -341,18 +419,25 @@ func generate(a, traffic, crowd):
 			if kind != "Petrol":
 				building_lod(building_obj, kind)
 			prop(["Lamp", "Tree", "Billboard", "Stop"][rng.randi() % 4], p + Vector3(-11, 0, 11))
-	prop("Bridge", Vector3(120, 0, 20))
+	for z in [20, -100, 140]:
+		prop("Bridge", Vector3(160, 0, z))
 	for i in traffic:
 		var p = Vector3((rng.randi_range(-5, 5) * 40) + 3, 0, rng.randf_range(-234, 234))
 		if i == 0:
 			p = Vector3(3, 0, -6)
 		if i == 1:
 			p = Vector3(-3, 0, 8)
-		var v = vehicle("Bus" if i % 6 == 1 else "Car", p)
+		var kind = "Bus" if i % 6 == 1 else "Car"
+		if i % 12 == 8:
+			kind = "Tanker"
+		var v = vehicle(kind, p)
 		if i > 1:
 			street_life.register(v, i, rng)
-	var train = vehicle("Train", Vector3(157, 0, -180))
+	var train = vehicle("Train", Vector3(RAILS[0], 0, -180))
 	train.speed = 16
+	var express = vehicle("Train", Vector3(RAILS[1], 0, 180))
+	express.node.rotation.y = PI
+	express.speed = 23
 	for i in crowd:
 		var n = Node3D.new()
 		add_child(n)

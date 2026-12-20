@@ -32,7 +32,7 @@ def purple_robe(image):
     return sum(n for n, (r, g, b) in colors if b > r + 30 and b > g + 30 and r > 50 and g < 115) > 300
 
 
-def exercise(browser, touch, boss=False, toddler=False):
+def exercise(browser, touch, boss=False, toddler=False, slam=False):
     errors = []
     page = browser.new_page(viewport={"width": 640, "height": 360}, has_touch=touch)
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -41,6 +41,30 @@ def exercise(browser, touch, boss=False, toddler=False):
     click = page.touchscreen.tap if touch else page.mouse.click
     gold = (255, 220, 56)
     wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "menu")
+    if slam:
+        click(150, 230)
+        wait_for(page, lambda im: im.getpixel((20, 15)) == (20, 34, 62), "slam arena")
+        if touch:
+            click(590, 212)
+            # The stomp button turns gold in flight. Sample before the jump ends.
+            for _ in range(6):
+                page.wait_for_timeout(80)
+                airborne = Image.open(BytesIO(page.screenshot())).convert("RGB")
+                if airborne.getpixel((517, 305)) == gold:
+                    break
+            else:
+                raise AssertionError("touch jump")
+            print("PASS touch jump", flush=True)
+            click(538, 318)
+        else:
+            page.keyboard.press("e")
+            page.wait_for_timeout(350)
+            page.keyboard.press("Space")
+        wait_for(page, lambda im: im.getpixel((250, 55)) == gold,
+                 "touch slam combo" if touch else "keyboard slam combo")
+        assert not errors, errors
+        page.close()
+        return
     if toddler:
         click(110, 334)
         wait_for(page, lambda im: im.getpixel((404, 160)) == gold, "audio sliders")
@@ -150,6 +174,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     browser = pw.chromium.launch(executable_path=which("chromium"), args=[
         "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-dev-shm-usage"
     ])
+    exercise(browser, True, slam=True)
+    exercise(browser, False, slam=True)
     exercise(browser, True, toddler=True)
     for mobile in [False, True]:
         exercise(browser, mobile)

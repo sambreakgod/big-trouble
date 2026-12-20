@@ -62,6 +62,8 @@ var held
 var action = ""
 var duration = 0.0
 var remaining = 0.0
+const Momentum = preload("res://scripts/momentum.gd")
+var motion = Momentum.new()
 var special = 0.0
 var punches = 0
 var chain_time = 0.0
@@ -281,7 +283,21 @@ func volume():
 	AudioServer.set_bus_volume_db(0, linear_to_db(setting("volume", .7)))
 
 
+# Update lighting at 5 Hz. Keep the skylight bright enough for unlit phones.
+func daylight(seconds):
+	var night = .5 - .5 * cos(TAU * seconds / 150.0)
+	var env = camera.environment
+	var sky = env.sky.sky_material
+	sky.sky_top_color = Color("238bd9").lerp(Color("121737"), night)
+	sky.sky_horizon_color = Color("a1e6ff").lerp(Color("945992"), night)
+	env.fog_light_color = Color("a3e5fc").lerp(Color("594379"), night)
+	env.ambient_light_color = Color("fff5f2").lerp(Color("bac6ff"), night)
+	sun.light_color = Color.WHITE.lerp(Color("aaa2ff"), night)
+	sun.light_energy = lerpf(.83, .33, night)
+
+
 func home():
+	daylight(0)
 	equip(setting("chosen"))
 	screen = "home"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -301,6 +317,8 @@ func home():
 
 
 func start(which):
+	daylight(0)
+	motion = Momentum.new()
 	mode = which
 	equip(sandbox_giant if mode == "Sandbox" else setting("chosen"))
 	unlocked_now = false
@@ -406,15 +424,41 @@ func forward():
 	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
 
 
+func press_punch():
+	if screen != "play":
+		return
+	attack("punch")
+	motion.charging = action in ["punch", "cross"]
+	motion.charge = 0
+
+
+func release_punch():
+	if motion.charging and motion.charge >= .75 and screen == "play" and remaining <= 0:
+		attack("heavy")
+	motion.charging = false
+	motion.charge = 0
+
+
 func attack(what):
 	if screen != "play":
 		return
+	if what == "jump":
+		if not motion.charging:
+			motion.jump(self)
+		return
+	if motion.airborne:
+		if what == "stomp":
+			motion.dive()
+		if what != "grab" or motion.diving:
+			return
 	if remaining > 0:
 		if what == "punch" and action in ["punch", "cross"] and remaining <= .18:
 			queued_punch = true
 		return
 	if what == "flop" and special > 0:
 		return
+	if what != "punch":
+		motion.charging = false
 	if what == "grab":
 		if held:
 			what = "throw"
@@ -422,16 +466,34 @@ func attack(what):
 			var dist = 14 * size
 			for o in city.movers:
 				if (
-					o.kind not in ["Bus", "Car", "Train", "Police", "Truck", "Tank", "Armour"]
+					(
+						o.kind
+						not in [
+							"Bus",
+							"Car",
+							"Train",
+							"Helicopter",
+							"Tanker",
+							"Police",
+							"Truck",
+							"Tank",
+							"Armour"
+						]
+					)
 					or o.velocity != Vector3.ZERO
 				):
 					continue
-				var d = hero.position.distance_to(o.node.position)
+				var reach = hero.position
+				if o.kind == "Helicopter":
+					reach.y += 12 * size
+				var d = reach.distance_to(o.node.position)
 				if d < dist:
 					held = o
 					dist = d
 			if not held:
-				notify("Get closer to a vehicle")
+				held = city.pick_stone(hero.position, dist)
+			if not held:
+				notify("Get closer to a vehicle or rubble")
 				return
 			held.held = true
 			held.warning = 0
@@ -456,6 +518,7 @@ func attack(what):
 	duration = {
 		"punch": .38,
 		"cross": .36,
+		"heavy": .64,
 		"haymaker": .57,
 		"stomp": .69,
 		"grab": .36,
@@ -503,7 +566,10 @@ func impact():
 	if action == "kick":
 		var aim = forward()
 		for car in city.movers:
-			if car.held or car.kind not in ["Car", "Bus", "Police", "Truck", "Tank", "Armour"]:
+			if (
+				car.held
+				or car.kind not in ["Car", "Bus", "Police", "Truck", "Tank", "Armour", "Tanker"]
+			):
 				continue
 			var diff = car.node.position - p
 			if diff.length() < 16 * size and diff.dot(aim) > 0:
@@ -530,6 +596,12 @@ func impact():
 	match action:
 		"punch", "cross":
 			p += forward() * 8 * size
+		"heavy":
+			p += forward() * 14 * size
+			radius = 14
+			damage *= 3.5
+			fx.play("punch", -1, .57)
+			notify("WALLOP!")
 		"haymaker":
 			p += forward() * 12 * size
 			radius = 12
@@ -548,13 +620,13 @@ func impact():
 	)
 	fx.burst(p + Vector3.UP * 2, 12, 9)
 	shake = .36 if action in ["punch", "cross"] else .85
-	if action in ["flop", "stomp", "haymaker"]:
+	if action in ["flop", "stomp", "haymaker", "heavy"]:
 		fx.shockwave(p, radius * size)
 	blast(p, radius * size, damage)
 
 
 func blast(p, radius, damage, skip_flying = false, interrupt = false):
-	for o in city.objects.duplicate():
+	for o in city.targets(p, radius):
 		if o.hp <= 0 or o.held or (skip_flying and o.velocity != Vector3.ZERO):
 			continue
 		var delta = o.node.position - p
@@ -587,8 +659,11 @@ func hit(o, damage, impulse = Vector3.ZERO):
 				n.scale.y = 1 - .21 * o.stage
 		fx.burst(p + Vector3.UP * 5, 9, 10)
 		return
-	city.objects.erase(o)
-	city.movers.erase(o)
+	city.remove_target(o)
+	if o.kind == "Stone":
+		fx.burst(p, 14, 11)
+		n.queue_free()
+		return
 	if o.kind == "Rival":
 		boss = null
 		notify("Brenda has left the ring!")
@@ -622,9 +697,10 @@ func hit(o, damage, impulse = Vector3.ZERO):
 	shake = .65
 	if o.kind in ["Rival", "Robot", "Officer"]:
 		fx.tumble(p, 1.1 if o.kind == "Officer" else 5.0)
-	if o.kind in ["Petrol", "Tank", "Bus", "Car", "Truck", "Robot"]:
-		if o.kind == "Petrol":
-			fx.explode(p, 14)
+	if o.kind in ["Petrol", "Tanker", "Helicopter", "Tank", "Bus", "Car", "Truck", "Robot"]:
+		if o.kind in ["Petrol", "Tanker"]:
+			fx.explode(p, 18)
+			fx.play_at(p, "boom", -1, .61)
 			fx.shockwave(p, 30)
 			fx.burst(p + Vector3.UP * 3, 45, 24)
 			blast(p, 30, 60)
@@ -741,6 +817,7 @@ func enemy_step(o, dt):
 		o.warning = 1.6
 		var lead = {"Jet": .85, "Tank": .55, "Rival": .4}.get(o.kind, 0)
 		o.target = hero.position + movement * lead + Vector3.UP * .3
+		o.target.y = .3
 		o.heading = direction
 
 
@@ -754,7 +831,7 @@ func fly_vehicle(o, dt):
 		n.position += o.velocity * step
 		n.rotation.x += step * 8
 		var collision = n.position.y < 1
-		for target in city.objects:
+		for target in city.targets(n.position, 2):
 			if target == o or target.held:
 				continue
 			var diff = target.node.position - n.position
@@ -764,7 +841,7 @@ func fly_vehicle(o, dt):
 				continue
 			if target.kind == "Office" and o.kind == "Bus":
 				counts.bus_hit = true
-			var mass = 1.45 if o.kind in ["Tank", "Bus", "Train"] else 1.0
+			var mass = 1.45 if o.kind in ["Tank", "Bus", "Train", "Stone", "Tanker"] else 1.0
 			hit(target, mass * o.velocity.length() * 2.4, o.velocity)
 			collision = true
 			break
@@ -780,9 +857,11 @@ func simulate(dt):
 	response(dt)
 	city.sights.tick(dt)
 	for landing in city.collapse.tick(dt, gravity, fx):
-		blast(landing.p, 7, landing.damage)
+		blast(landing.p, 12, landing.damage)
 	city.street_life.scan(city.movers, dt)
 	for o in city.movers.duplicate():
+		if o.kind == "Helicopter":
+			o.rotor.rotation.y += dt * 16
 		if o.hp <= 0 or o.held:
 			continue
 		var n = o.node
@@ -803,6 +882,7 @@ func simulate(dt):
 
 func update_camera(dt = 0.0):
 	var pivot = hero.position + Vector3.UP * 8 * size
+	pivot.y -= hero.position.y * .32
 	var offset = (-forward() * cos(pitch) + Vector3.UP * sin(pitch)) * 28 * size
 	# Shorten the boom before it crosses an intact building.
 	var distance = offset.length()
@@ -856,6 +936,8 @@ func advance(dt):
 		dt -= stop
 		if dt <= 0:
 			return
+	if int((elapsed + dt) * 5) != int(elapsed * 5):
+		daylight(elapsed + dt)
 	elapsed += dt
 	status_time -= dt
 	shake = maxf(0, shake - 2 * dt)
@@ -873,8 +955,12 @@ func advance(dt):
 			int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W))
 		)
 	)
+	if motion.charging:
+		motion.charge = minf(.75, motion.charge + dt)
+	motion.lift(self, dt)
 	var pace = axis.limit_length().length()
-	if pace > 0 and (sprint or Input.is_key_pressed(KEY_SHIFT)) and stamina > 1:
+	var running = pace > 0 and (sprint or Input.is_key_pressed(KEY_SHIFT)) and stamina > 1
+	if running:
 		pace *= 2.2
 		stamina -= dt * 16
 	else:
@@ -888,20 +974,27 @@ func advance(dt):
 			* (stats.speed + upgrade(2))
 		)
 	)
+	if not running or motion.airborne:
+		motion.run_up = 0
 	for o in city.nearby(pos):
 		var diff = pos - o.node.position
 		if abs(diff.x) < 10 + 3 * size and abs(diff.z) < 9.5 + 3 * size:
+			# A ram can invalidate the nearby list. Footprints never overlap.
+			if motion.ram(self, o, pos - hero.position):
+				break
 			if abs(diff.x) > abs(diff.z):
 				pos.x = o.node.position.x + sign(diff.x) * (10 + 3 * size)
 			else:
 				pos.z = o.node.position.z + sign(diff.z) * (9.5 + 3 * size)
 	var prior = hero.position
-	hero.position = pos.clamp(Vector3(-247, 0, -247), Vector3(247, 0, 247))
+	hero.position = pos.clamp(Vector3(-247, 0, -247), Vector3(247, 100, 247))
 	movement = (hero.position - prior) / maxf(dt, .001)
-	shadow.position = hero.position + Vector3.UP * .15
+	if running and not motion.airborne:
+		motion.run_up = minf(5, motion.run_up + hero.position.distance_to(prior))
+	shadow.position = Vector3(pos.x, .15, pos.z)
 	hero.rotation.y = yaw + PI
 	step_timer -= dt * pace
-	if step_timer <= 0 and pace > 0:
+	if step_timer <= 0 and pace > 0 and not motion.airborne:
 		step_timer = .42
 		fx.play("step", -8)
 		fx.burst(pos, 2, 3)
@@ -933,6 +1026,8 @@ func advance(dt):
 				queued_punch = false
 				attack("punch")
 	hero.animate(dt, pace, action, 1 - remaining / maxf(.01, duration), held != null)
+	if action == "":
+		motion.pose(hero, held != null)
 	if held:
 		held.node.position = hero.hand.global_position
 		held.node.rotation = Vector3(0, yaw + PI / 2, 0)

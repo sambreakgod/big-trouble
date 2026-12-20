@@ -28,6 +28,7 @@ var w = 1280.0
 var hover = Vector2.ZERO
 var stick = -1
 var look = -1
+var punch_id = -1
 var run = -1
 var origin = Vector2.ZERO
 var scale_ui = 1.0
@@ -163,8 +164,16 @@ func panel():
 				FONT,
 				1
 			)
-			words("LMB  Punch    /    RMB  Grab or throw", w / 2, 520, 24, WHITE, FONT, 1)
-			words("Space  Stomp    /    Q  " + game.stats.special, w / 2, 559, 24, WHITE, FONT, 1)
+			words("Hold Punch to charge   /   RMB  Grab or throw", w / 2, 520, 24, WHITE, FONT, 1)
+			words(
+				"E  Jump    /    Space  Stomp or slam    /    Q  " + game.stats.special,
+				w / 2,
+				559,
+				24,
+				WHITE,
+				FONT,
+				1
+			)
 			return
 		"result":
 			words(str(game.points) + "  HAVOC", w / 2, 247, 63, WHITE, TITLE, 1)
@@ -290,7 +299,7 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.5",
+				"BIG TROUBLE   /   Beta 0.6",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -443,26 +452,37 @@ func gameplay():
 	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
 	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button
 	var punch = "SMASH" if g.punches == 2 else "PUNCH"
-	if g.punches:
+	if g.motion.airborne:
+		box(w / 2 - 87, 539, 174, 43, NAVY)
+		words("INCOMING!" if g.motion.diving else "SLAM READY", w / 2, 567, 21, GOLD, FONT, 1)
+	elif g.motion.charging and g.motion.charge > .38:
+		box(w / 2 - 87, 539, 174, 43, NAVY)
+		words("RELEASE!" if g.motion.charge >= .75 else "CHARGING", w / 2, 567, 21, GOLD, FONT, 1)
+		meter(w / 2 - 87, 579, g.motion.charge / .75, MINT, 174)
+	elif g.punches:
 		box(w / 2 - 87, 539, 174, 43, NAVY)
 		words("HAYMAKER READY" if g.punches == 2 else "PUNCH AGAIN", w / 2, 567, 21, GOLD, FONT, 1)
 		meter(w / 2 - 87, 579, g.chain_time / .95, GOLD, 174)
+	elif g.motion.run_up >= 5 and g.stamina >= 12:
+		box(w / 2 - 87, 539, 174, 43, NAVY)
+		words("RAM READY", w / 2, 567, 21, MINT, FONT, 1)
+	var stomp = "SLAM" if g.motion.airborne else "STOMP"
 	var grab = "THROW" if g.held else "GRAB"
 	if g.touch:
 		var root = origin if stick != -1 else Vector2(149, 561)
 		draw_circle(root, 99, Color(.07, .12, .22, .5))
 		draw_circle(root + g.move_input * 68, 38, WHITE)
-		for i in 5:
-			var x = w - [147, 259, 147, 259, 375][i]
-			var y = [595, 595, 490, 490, 490][i]
+		for i in 6:
+			var x = w - [147, 259, 147, 259, 375, 147][i]
+			var y = [595, 595, 490, 490, 490, 387][i]
 			button(
-				["punch", "stomp", "grab", "flop", "run"][i],
-				[punch, "STOMP", grab, cooldown, "RUN"][i],
+				["punch", "stomp", "grab", "flop", "run", "jump"][i],
+				[punch, stomp, grab, cooldown, "RUN", "JUMP"][i],
 				x,
 				y,
 				102,
 				82,
-				GOLD if i == 0 else WHITE,
+				GOLD if i == 0 or (i == 1 and g.motion.airborne) else WHITE,
 				24
 			)
 	else:
@@ -473,7 +493,9 @@ func gameplay():
 				+ punch
 				+ "     RMB  "
 				+ grab
-				+ "     SPACE  STOMP     Q  "
+				+ "     E  JUMP     SPACE  "
+				+ stomp
+				+ "     Q  "
 				+ cooldown
 			),
 			w / 2,
@@ -541,13 +563,18 @@ func click(id, index):
 			"run":
 				run = index
 				g.sprint = true
-			"punch", "grab", "flop", "stomp":
+			"punch":
+				punch_id = index
+				g.press_punch()
+			"jump", "grab", "flop", "stomp":
 				g.attack(id)
 			_:
 				g.screen = id
 
 
 func release_all():
+	punch_id = -1
+	game.motion.charging = false
 	stick = -1
 	look = -1
 	run = -1
@@ -609,6 +636,8 @@ func _input(e):
 					game.pause()
 				elif game.screen == "pause":
 					game.resume()
+			KEY_E:
+				game.attack("jump")
 			KEY_SPACE:
 				game.attack("stomp")
 			KEY_Q:
@@ -628,6 +657,9 @@ func _input(e):
 		if finger:
 			game.touch = true
 		if not e.pressed:
+			if idx == punch_id and (finger or e.button_index == MOUSE_BUTTON_LEFT):
+				punch_id = -1
+				game.release_punch()
 			if idx == stick:
 				stick = -1
 				game.move_input = Vector2.ZERO
@@ -653,6 +685,6 @@ func _input(e):
 				else:
 					look = idx
 			elif e.button_index == MOUSE_BUTTON_LEFT:
-				game.attack("punch")
+				click("punch", idx)
 			elif e.button_index == MOUSE_BUTTON_RIGHT:
 				game.attack("grab")

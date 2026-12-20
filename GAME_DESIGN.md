@@ -6,6 +6,16 @@ Barry starts at a junction with two parked vehicles, Little Bottom Council and a
 
 Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 7 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. His 2.2× sprint reaches 15.4 m/s. The camera pulls in immediately against building bounds and eases back out.
 
+## Maximum Mayhem
+
+All giants use the shared momentum controller. Jumps cost 15 stamina and launch at 28 m/s times the square root of the size multiplier. Sandbox gravity changes the arc. The camera follows 68% of the vertical movement and the shadow stays on the street. Ground attacks target street level. Jumping can dodge them, but intact building footprints block movement even in midair. Stomp while airborne to dive. The landing hits for 4.4 times power within 24 m before upgrades and size scaling.
+
+A five-metre sprint enables one ram against a shop, house or petrol station. Ramming costs 12 stamina and deals 4.5 times power. Low Sandbox strength can leave the wall standing. Holding Punch for 0.75 seconds after starting a punch winds up a second strike. Release to hit a 14 m radius centred 14 m ahead for 3.5 times normal punch damage.
+
+Static objects are indexed in 40 m blocks. Each blast or projectile snapshots intersecting blocks and all mobile objects so chain reactions can safely remove targets. The heaviest slab in a tall collapse can travel into the next block. Its landing hits within 12 m for up to 48 damage. A fuel tanker earns 180 base points and triggers a 30 m explosion. A thrown stone earns points for targets it breaks, never for breaking itself.
+
+Two trains run opposite ways along the east side of town. They wrap at the map boundary and can be thrown. Footbridges are breakable scenery. Traffic can still cross the tracks. A 150-second lighting cycle changes sky, haze, sunlight and ambient colour five times a second.
+
 ## The Kong of Rock and Rubble
 
 This giant monkey is available immediately. His base stats are 115 health, 90 stamina, 12 strength and 4.7 m/s walking speed. Power Chord hits a circle of radius 23 m centred 23 m forward. Size scales both distances. Aim down a street to catch both frontages. The guitar sound combines a root, fifth and octave with soft clipping.
