@@ -33,8 +33,14 @@ func animate(dt, pace, action, progress, carrying):
 			body.position.y += hit * 1.2
 			arms[0].rotation.z = -.26 - 1.35 * hit
 			arms[0].rotation.x = -hit * 1.49
-		"grab", "throw":
-			arms[1].rotation.x = -hit * 2.5
+		"grab":
+			arms[1].rotation.x = -2.23 * smoothstep(0, 1, progress)
+			body.position.y -= hit * 1.1
+		"throw":
+			var windup = smoothstep(0, .25, progress)
+			var release = smoothstep(.25, .82, progress)
+			arms[1].rotation.x = (-2.23 - .76 * windup) * (1 - release)
+			body.rotation.y = -.42 * sin(TAU * progress)
 		"stomp":
 			legs[0].rotation.x = -hit * 1.36
 			body.position.y -= .85 * hit

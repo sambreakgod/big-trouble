@@ -16,7 +16,7 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Punch | Left click | Punch |
 | Charged follow-up | Hold left click, release at the prompt | Hold Punch, release at the prompt |
 | Stomp | Space | Stomp |
-| Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
+| Grab or throw | Right click twice, allowing the pickup to finish | Tap Grab, then tap Throw or drag from Throw and release |
 | Block a nearby track while holding a car, bus or tanker | R | Block |
 | Giant special | Q | Flop, Spin, Riff, Kick, Fuss or Roar |
 | Pause | P or Escape | II |
@@ -24,6 +24,12 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 On touchscreens, hold a spot on the street to walk and turn towards your finger. Drag around the giant to steer. Lift to stop and keep facing that way. Use the mint minimap arrow to check your aim before punching or throwing.
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### Beta 0.9 • Special Delivery
+
+A gold arrow marks the vehicle you can grab. Once you pick it up, follow the dots to the impact ring. Gold means street. Mint means a predicted hit. The label under your health shows what you're holding and what you're likely to hit. Traffic can move before the throw lands.
+
+Try **Challenges → Bus into an office**. Grab at the starting junction to pick up the bus. On touch, drag from **Throw** towards the base of the council building on the right. Lift when the label reads **BUS > OFFICE**. On PC, turn with the mouse and right-click to launch.
 
 ### Beta 0.8 • Last Train to Little Bottom
 

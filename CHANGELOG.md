@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 beta • Special Delivery
+
+- Added a vehicle pickup marker, a dotted throw path and a predicted impact label for all six giants.
+- Added touch aiming by dragging from Throw and releasing. Tapping still throws along the current heading.
+- Smoothed the arm motion between pickup, carrying and release. The office challenge now prioritises buses within reach.
+
 ## 0.8.0 beta • Last Train to Little Bottom
 
 - Added a timed train challenge, persistent best times for the new mission and two gold train markers.
