@@ -1,6 +1,6 @@
 # BIG TROUBLE
 
-**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take Big Barry, Granzilla, Mega Chav or The Kong of Rock and Rubble through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
+**Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take one of six giants through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
 
 ## Play
 
@@ -13,10 +13,16 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Punch | Left click | Punch |
 | Stomp | Space | Stomp |
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
-| Belly Flop, Handbag Hurricane, Power Chord or Mega Kick | Q | Flop, Spin, Riff or Kick |
+| Giant special | Q | Flop, Spin, Riff, Kick, Fuss or Roar |
 | Pause | P or Escape | II |
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### Beta 0.4
+
+Choose **Giants → More Giants → Toddler Terror**. Sprint between buildings while pressing Q or tapping **Fuss** once. The fourth landing has the longest reach.
+
+Win **Challenges → Beat Big Brenda** to unlock **The Abomination**. Existing challenge wins count. Use **Roar** just as an enemy starts aiming to cancel the attack. Try either giant immediately by cycling the name in Sandbox.
 
 ### Beta 0.3
 

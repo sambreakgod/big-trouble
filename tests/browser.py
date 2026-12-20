@@ -32,7 +32,7 @@ def purple_robe(image):
     return sum(n for n, (r, g, b) in colors if b > r + 30 and b > g + 30 and r > 50 and g < 115) > 300
 
 
-def exercise(browser, touch, boss=False):
+def exercise(browser, touch, boss=False, toddler=False):
     errors = []
     page = browser.new_page(viewport={"width": 640, "height": 360}, has_touch=touch)
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -41,6 +41,20 @@ def exercise(browser, touch, boss=False):
     click = page.touchscreen.tap if touch else page.mouse.click
     gold = (255, 220, 56)
     wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "menu")
+    if toddler:
+        click(94, 301)
+        wait_for(page, lambda im: im.getpixel((324, 309)) == gold, "more giants")
+        click(386, 314)
+        wait_for(page, lambda im: im.getpixel((370, 94)) == (255, 248, 230), "Toddler selectable")
+        click(403, 96)
+        wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "Toddler preview")
+        click(150, 230)
+        wait_for(page, lambda im: im.getpixel((20, 15)) == (20, 34, 62), "Toddler in Rampage")
+        click(530, 260)
+        wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "Tantrum combo")
+        assert not errors, errors
+        page.close()
+        return
     if boss:
         click(94, 301)
         wait_for(page, lambda im: im.getpixel((370, 260)) == (255, 248, 230), "Mega Chav available")
@@ -123,6 +137,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     browser = pw.chromium.launch(executable_path=which("chromium"), args=[
         "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-dev-shm-usage"
     ])
+    exercise(browser, True, toddler=True)
     for mobile in [False, True]:
         exercise(browser, mobile)
     exercise(browser, False, boss=True)

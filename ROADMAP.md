@@ -10,5 +10,5 @@
 
 - Add local avoidance between ground units, altitude changes around towers and additional boss patterns. Add train tracks and traffic controls at merges.
 - Improve hand poses, rubble variation and spatial audio. Add separate music and effects sliders.
-- Move giant abilities into selectable resources, then introduce Toddler Terror and The Abomination with their own stats and animations.
+- Move giant abilities into selectable resources and compare all six giants against Brenda.
 - Explore additional cities, costumes, daily objectives and seasonal events. Design a separate authoritative simulation before considering multiplayer, co-op or online scores.

@@ -17,6 +17,7 @@ const VALUES = [
 	["Half", "Normal", "Double", "Absurd"]
 ]
 var game
+var roster_start = 0
 var radar = []
 var radar_time = -1.0
 var buttons = []
@@ -116,9 +117,9 @@ func panel():
 	words(name_text, w / 2, 127, 53, GOLD, TITLE, 1)
 	match game.screen:
 		"Giants":
-			for i in game.ROSTER.size():
+			for i in range(roster_start, mini(roster_start + 4, game.ROSTER.size())):
 				var info = game.ROSTER[i].STATS
-				var y = 145 + i * 111
+				var y = 145 + (i - roster_start) * 111
 				box(x + 30, y, 570, 103, Color("26395c"))
 				words(info.name.to_upper(), x + 48, y + 33, 26, GOLD, TITLE)
 				words(
@@ -143,7 +144,10 @@ func panel():
 						GOLD if current else WHITE
 					)
 				else:
-					words("Bank a score to unlock", x + 585, y + 88, 20, WHITE, FONT, 2)
+					var hint = (
+						"Bank a score to unlock" if i == 1 else "Beat Big Brenda in Challenges"
+					)
+					words(hint, x + 585, y + 88, 20, WHITE, FONT, 2)
 		"pause":
 			button("resume", "RESUME", x + 90, 219, 450, 70, GOLD)
 			button("finish", "END SESSION", x + 90, 316, 450, 70, WHITE)
@@ -184,7 +188,8 @@ func panel():
 				1
 			)
 			if game.unlocked_now:
-				words("GRANZILLA UNLOCKED!", w / 2, 435, 25, MINT, FONT, 1)
+				var reward = "THE ABOMINATION" if game.mode == "Challenges" else "GRANZILLA"
+				words(reward + " UNLOCKED!", w / 2, 435, 25, MINT, FONT, 1)
 			button("again", "GO AGAIN", x + 100, 462, 430, 68, GOLD)
 		"Sandbox":
 			for i in 6:
@@ -254,7 +259,7 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.3",
+				"BIG TROUBLE   /   Beta 0.4",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -274,7 +279,20 @@ func panel():
 				)
 			for i in lines.size():
 				words(lines[i], w / 2, 235 + i * 69, 32, MINT if i == 0 else WHITE, FONT, 1)
-	button("home", "BACK TO MENU", x + 55, 605, 520, 48, WHITE, 23)
+	if game.screen == "Giants":
+		button("home", "BACK TO MENU", x + 30, 605, 264, 48, WHITE, 23)
+		button(
+			"more",
+			"MORE GIANTS  >" if roster_start == 0 else "<  FIRST GIANTS",
+			x + 310,
+			605,
+			290,
+			48,
+			GOLD,
+			23
+		)
+	else:
+		button("home", "BACK TO MENU", x + 55, 605, 520, 48, WHITE, 23)
 
 
 func meter(x, y, ratio, colour, width = 195):
@@ -442,6 +460,11 @@ func click(id, index):
 	var i = int(id.right(1))
 	if id.begins_with("pick"):
 		g.select_giant(i)
+	elif id == "more":
+		roster_start = 4 if roster_start == 0 else 0
+	elif id == "Giants":
+		roster_start = 4 if g.setting("chosen") >= 4 else 0
+		g.screen = id
 	elif id == "switch":
 		g.sandbox_giant = (g.sandbox_giant + 1) % g.ROSTER.size()
 	elif id.begins_with("opt"):
