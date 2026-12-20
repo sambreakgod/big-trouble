@@ -35,6 +35,7 @@ func rubble(city, art, p, floors):
 	var pile = art.place(city, art.cache[key], p)
 	pile.rotation.y = randi_range(0, 3) * PI * .5
 	pile.visibility_range_end = 105
+	city.stones.append(pile)
 	return pile
 
 
@@ -50,7 +51,10 @@ func release(city, sections, impulse):
 		slab.visibility_parent = NodePath()
 		slab.reparent(city)
 		var outward = direction.rotated(Vector3.UP, randf_range(-.55, .55))
-		var velocity = outward * randf_range(6, 11) + Vector3.UP * randf_range(3, 8)
+		var velocity = (
+			outward * (17 if heavy and sections.size() >= 5 else randf_range(6, 11))
+			+ Vector3.UP * randf_range(3, 8)
+		)
 		var spin = Vector3(outward.z, randf_range(-.35, .35), -outward.x)
 		falling.append({"node": slab, "v": velocity, "spin": spin, "heavy": heavy})
 		heavy = false
@@ -72,7 +76,7 @@ func tick(dt, gravity, fx):
 		fx.burst(land, 6, clampf(-piece.v.y * .35, 4, 16))
 		if piece.heavy:
 			fx.play_at(land, "crash", -11, randf_range(.62, .87))
-			impacts.append({"p": land, "damage": clampf(-piece.v.y * .65, 6, 26)})
+			impacts.append({"p": land, "damage": clampf(-piece.v.y, 6, 48)})
 		slab.queue_free()
 		falling.remove_at(i)
 	return impacts

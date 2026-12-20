@@ -8,7 +8,9 @@
 
 ## Next iterations
 
-- Add local avoidance between ground units, altitude changes around towers and additional boss patterns. Add train tracks and traffic controls at merges.
+- Test the slam and charged punch timing on physical touchscreens. Profile simultaneous tanker explosions and tall-building collapses on older phones.
+
+- Add local avoidance between ground units, altitude changes around towers and additional boss patterns. Add crossing barriers for trains and traffic controls at merges.
 - Tune hand poses when carrying buses and test positional audio on phone speakers and headphones.
 - Move giant abilities into selectable resources and compare all six giants against Brenda.
 - Explore additional cities, costumes, daily objectives and seasonal events. Design a separate authoritative simulation before considering multiplayer, co-op or online scores.

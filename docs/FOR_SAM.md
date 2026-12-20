@@ -9,6 +9,13 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.6 checks
+
+- Start with Barry at the junction. Press E and then Space. On a phone, tap Jump and then the gold Slam button. Look for a combo, dust and an expanding ring. Repeat under Moon gravity.
+- Go south about 20 m from spawn, then sprint east into the shop. Grab debris after it falls, turn and throw. Compare this with sprinting into the council offices.
+- Hold Punch until Release appears. Let go and compare its reach with a tap. Try grabbing a nearby helicopter at response level four.
+- In Sandbox, follow the tracks near Little Bottom Rail. Watch both train directions and smash a footbridge. Check the sky at 75 seconds, then return to the daylight menu.
+
 ## Beta 0.5 checks
 
 - Tap Punch about twice a second. The second swing should show Haymaker Ready. Aim at a building and tap once more. Repeat with a car in hand and check that it stays attached until thrown.

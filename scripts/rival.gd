@@ -51,3 +51,4 @@ func tick(g, o, dt):
 	windup = 1.8 if slam else 1.2
 	o.warning = windup
 	o.target = g.hero.position + Vector3.UP * .3 + g.movement * (.55 if angry else .15)
+	o.target.y = .3

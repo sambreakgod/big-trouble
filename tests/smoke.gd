@@ -359,6 +359,90 @@ func run():
 	check(
 		pile.mesh.get_surface_count() == 1 and pile.get_child_count() == 0, "Single surface rubble"
 	)
+	g.start("Sandbox")
+	g.attack("jump")
+	for i in 14:
+		g._process(.05)
+	check(
+		g.motion.airborne and g.hero.position.y > 10 and g.shadow.position.y < .2,
+		"Jump above ground shadow"
+	)
+	var vertical = g.motion.velocity
+	g.attack("jump")
+	check(g.motion.velocity == vertical, "No midair jump")
+	g.pause()
+	var apex = g.hero.position.y
+	g._process(.1)
+	check(g.hero.position.y == apex, "Pause freezes flight")
+	g.resume()
+	g.attack("stomp")
+	for i in 8:
+		g._process(.05)
+	check(g.hero.position.y == 0 and g.total > 0 and not g.motion.airborne, "Slam at touchdown")
+	g.start("Sandbox")
+	g.hero.position = Vector3(0, 0, 20)
+	g.sprint = true
+	g.move_input = Vector2.RIGHT
+	var shop = g.city.plots[Vector2i(0, 0)]
+	for i in 20:
+		g._process(.05)
+	check(shop.hp <= 0 and g.hero.position.x > 10 and g.stamina < 75, "Sprint through a shop")
+	g.hud.release_all()
+	g.attack("grab")
+	check(g.held != null and g.held.kind == "Stone", "Grab a chunk from the shop")
+	for i in 11:
+		g._process(.05)
+	var rock = g.held
+	g.attack("grab")
+	for i in 35:
+		g._process(.05)
+	check(rock.hp <= 0 and g.held == null, "Thrown stone shatters")
+	g.start("Sandbox")
+	var heli = g.city.vehicle("Helicopter", Vector3(0, 14, -9), true)
+	heli.warning = 1
+	g.attack("grab")
+	check(g.held == heli and heli.warning == 0, "Catch a helicopter and cancel its attack")
+	for i in 9:
+		g._process(.05)
+	g.attack("grab")
+	for i in 7:
+		g._process(.05)
+	check(heli.velocity.z < -30, "Toss helicopter")
+	g.start("Sandbox")
+	g.press_punch()
+	for i in 19:
+		g._process(.05)
+	g.release_punch()
+	check(g.action == "heavy", "Hold and release for a heavy punch")
+	for i in 16:
+		g._process(.05)
+	check(g.total > 0, "Charged hit reaches across junction")
+	var tanker = g.city.vehicle("Tanker", Vector3.ZERO)
+	var bus = g.city.vehicle("Bus", Vector3.RIGHT * 22)
+	g.hit(tanker, 50)
+	check(bus.hp <= 0 and g.fx.smoke.any(func(c): return c.life > 0), "Tanker blast and smoke")
+	var trains = g.city.movers.filter(func(o): return o.kind == "Train")
+	var z = trains[0].node.position.z
+	var other = trains[1].node.position.z
+	g.simulate(.05)
+	check(
+		trains[0].node.position.z > z and trains[1].node.position.z < other, "Opposing train tracks"
+	)
+	var site = Vector3(160, 0, 20)
+	var close_targets = g.city.targets(site, 12)
+	var bridges = close_targets.filter(func(o): return o.kind == "Bridge")
+	check(
+		bridges.size() == 1 and close_targets.size() < 40, "Local blast query skips distant scenery"
+	)
+	g.blast(site, 12, 50)
+	check(
+		bridges[0].hp <= 0 and not g.city.targets(site, 12).has(bridges[0]),
+		"Destroyed bridge leaves collision index"
+	)
+	g.daylight(75)
+	check(g.sun.light_energy < .4, "Night lighting")
+	g.home()
+	check(g.sun.light_energy > .8, "Daylight restored at menu")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout
