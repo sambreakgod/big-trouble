@@ -12,7 +12,13 @@ This giant monkey is available immediately. His base stats are 115 health, 90 st
 
 ## Granzilla
 
-Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. All four giants share purchased upgrades. Granzilla trades durability for stamina with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
+Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. All six giants share purchased upgrades. Granzilla trades durability for stamina with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.
+
+## Toddler Terror and The Abomination
+
+Toddler Terror trades health (80) and strength (8) for speed (8 m/s) and stamina (140). Temper Tantrum follows the player for two seconds. The first three landings hit within 21 metres for twice the effective strength. The last reaches 30 metres and deals four times strength.
+
+The Abomination has 145 health, 13 strength, 80 stamina and a speed of 5.5 m/s. Mutant Roar hits in all directions for 3.2 times strength within 38 metres, cancels attack warnings and delays new attacks for at least 2.5 seconds. Both specials scale with giant size. Winning the Brenda challenge unlocks the mutant outside Sandbox.
 
 ## Mega Chav and Big Brenda
 

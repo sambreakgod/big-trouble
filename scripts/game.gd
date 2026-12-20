@@ -4,7 +4,9 @@ const ROSTER = [
 	preload("res://scripts/barry.gd"),
 	preload("res://scripts/granzilla.gd"),
 	preload("res://scripts/kong.gd"),
-	preload("res://scripts/mega.gd")
+	preload("res://scripts/mega.gd"),
+	preload("res://scripts/toddler.gd"),
+	preload("res://scripts/mutant.gd")
 ]
 const City = preload("res://scripts/city.gd")
 var profile = "user://barry.cfg"
@@ -140,16 +142,23 @@ func select_giant(index):
 	home()
 
 
-func _ready():
+func load_profile():
 	save.load(profile)
 	var owned = setting("giants", ["Big Barry"])
-	for index in [2, 3]:
+	var available = [2, 3, 4]
+	if setting("Beat Big Brenda", false):
+		available.append(5)
+	for index in available:
 		if ROSTER[index].STATS.name not in owned:
 			owned.append(ROSTER[index].STATS.name)
 	if setting("best") > 0 and not "Granzilla" in owned:
 		owned.append("Granzilla")
 	put("giants", owned)
 	sandbox_giant = setting("chosen")
+
+
+func _ready():
+	load_profile()
 	volume()
 	var env = Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -334,6 +343,9 @@ func finish(success = false):
 		put("smashed", setting("smashed") + total)
 	elif mode == "Challenges" and won:
 		put(MISSIONS[mission], true)
+		if MISSIONS[mission] == "Beat Big Brenda" and not unlocked(5):
+			put("giants", setting("giants") + [ROSTER[5].STATS.name])
+			unlocked_now = true
 	persist()
 	action = "dance" if won or health > 0 else "down"
 	remaining = 1
@@ -387,7 +399,9 @@ func attack(what):
 		"flop": 1.03,
 		"hurricane": 1.65,
 		"chord": 1.16,
-		"kick": .88
+		"kick": .88,
+		"tantrum": 2.0,
+		"roar": 1.32
 	}[what]
 	remaining = duration
 
@@ -411,6 +425,16 @@ func impact():
 		fx.play("punch")
 		return
 	if action == "grab":
+		return
+	if action == "roar":
+		var reach = 38 * size
+		fx.play("yell", -3, .34)
+		fx.play("boom", -2, .7)
+		fx.shockwave(p, reach)
+		fx.wave.material_override.albedo_color = Color("baff39")
+		fx.burst(p + Vector3.UP * 6, 24, 19)
+		shake = .88
+		blast(p, reach, power() * 3.2, false, true)
 		return
 	if action == "kick":
 		var aim = forward()
@@ -457,13 +481,16 @@ func impact():
 	blast(p, radius * size, damage)
 
 
-func blast(p, radius, damage, skip_flying = false):
+func blast(p, radius, damage, skip_flying = false, interrupt = false):
 	for o in city.objects.duplicate():
 		if o.hp <= 0 or o.held or (skip_flying and o.velocity != Vector3.ZERO):
 			continue
 		var delta = o.node.position - p
 		delta.y = maxf(0, abs(delta.y) - 12 * size)
 		if delta.length() < radius + o.radius:
+			if interrupt and o.enemy:
+				o.warning = 0
+				o.cool = maxf(2.5, o.cool)
 			hit(o, damage, delta)
 
 
@@ -812,7 +839,16 @@ func advance(dt):
 		fx.burst(pos, 2, 3)
 	if remaining > 0:
 		var contact = duration * (.25 if action in ["stomp", "flop"] else .52)
-		if action == "hurricane":
+		if action == "tantrum":
+			if spins < 4 and duration - remaining + dt >= (spins + 1) * duration / 4 - .04:
+				spins += 1
+				var radius = (30 if spins == 4 else 21) * size
+				fx.play("boom", -2, 1.55 - spins * .2)
+				fx.shockwave(hero.position, radius)
+				fx.burst(hero.position, 14, 12)
+				shake = .68
+				blast(hero.position, radius, power() * (4 if spins == 4 else 2))
+		elif action == "hurricane":
 			if spins < 3 and duration - remaining + dt >= (spins + .5) * duration / 3:
 				spins += 1
 				fx.play("punch", -2, .75 + spins * .15)

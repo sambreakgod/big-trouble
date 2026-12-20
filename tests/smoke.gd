@@ -225,6 +225,18 @@ func run():
 	g.put("graphics", 2)
 	g.apply_graphics()
 	check(g.camera.far == 190 and g.sun.shadow_enabled, "Quality graphics")
+	check(g.unlocked(4) and not g.unlocked(5), "Toddler available and mutant locked")
+	g.sandbox_giant = 5
+	g.start("Sandbox")
+	check(g.stats.attack == "roar" and not g.unlocked(5), "Sandbox loans mutant")
+	g.select_giant(4)
+	g.start("Rampage")
+	g.attack("flop")
+	for i in 48:
+		g._process(.05)
+	check(g.spins == 4 and g.total > 0 and g.remaining == 0, "Four tantrum impacts")
+	g.attack("flop")
+	check(g.remaining == 0, "Tantrum cooldown")
 	g.select_giant(3)
 	g.start("Rampage")
 	check(g.stats.name == "Mega Chav", "Mega Chav available")
@@ -275,6 +287,31 @@ func run():
 			and data.get_value("player", "Tea Time", false)
 		),
 		"Landmark secrets persist"
+	)
+	check(
+		g.unlocked(5) and "The Abomination" in data.get_value("player", "giants"),
+		"Boss reward saved"
+	)
+	g.select_giant(5)
+	g.start("Challenges")
+	g._process(.05)
+	g.boss.node.position = Vector3(0, 0, -8)
+	g.boss.cool = 0
+	g.enemy_step(g.boss, .05)
+	g.attack("flop")
+	for i in 15:
+		g._process(.05)
+	check(
+		g.boss.hp < 310 and g.boss.warning == 0 and g.boss.cool > 2 and g.total > 0,
+		"Roar interrupts boss and damages town"
+	)
+	data.set_value("player", "giants", ["Big Barry", "Mega Chav"])
+	data.set_value("player", "chosen", 3)
+	data.save(g.profile)
+	g.load_profile()
+	check(
+		g.unlocked(5) and g.sandbox_giant == 3,
+		"Prior Brenda win grants mutant without changing selection"
 	)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()

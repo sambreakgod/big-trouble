@@ -9,6 +9,12 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.4 checks
+
+- Choose Giants → More Giants → Toddler Terror. Hold Run and tap Fuss once. Count four landings and check the last ring is wider.
+- On a fresh profile, try The Abomination in Sandbox. Confirm it stays locked in Giants after the session.
+- Beat Big Brenda in Challenges and reload. Select The Abomination and replay that challenge. Roar when Brenda raises her glove and check the warning disappears before the punch lands.
+
 ## Beta 0.3 checks
 
 - Sprint down the opening road with Barry, turn beside the council and move back into the road. Check that the camera eases back out.

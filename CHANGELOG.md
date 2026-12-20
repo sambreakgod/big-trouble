@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 beta
+
+- Added Toddler Terror with a moving four-hit Temper Tantrum and The Abomination with an attack-interrupting Mutant Roar.
+- Added a second Giants page and a permanent unlock for winning the Big Brenda challenge, including previous wins.
+
 ## 0.3.0 beta
 
 - Increased Barry’s walking and sprint speed by 40%. Smoothed camera recovery and split slow frames into shorter simulation steps.
