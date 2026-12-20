@@ -30,7 +30,9 @@ var stick = -1
 var look = -1
 var punch_id = -1
 var run = -1
-var origin = Vector2.ZERO
+const PAD = Vector2(149, 561)
+var pointer = Vector2.ZERO
+var on_pad = false
 var scale_ui = 1.0
 
 
@@ -155,6 +157,13 @@ func panel():
 		"pause":
 			button("resume", "RESUME", x + 90, 219, 450, 70, GOLD)
 			button("finish", "END SESSION", x + 90, 316, 450, 70, WHITE)
+			if game.touch:
+				words("Hold the street or stick to move and aim", w / 2, 481, 24, WHITE, FONT, 1)
+				words("Drag to steer    /    Lift to stop", w / 2, 520, 24, MINT, FONT, 1)
+				words(
+					"Swipe the map or use a second finger to look", w / 2, 559, 24, WHITE, FONT, 1
+				)
+				return
 			words(
 				"WASD  Move    /    Shift  Sprint    /    Mouse  Look",
 				w / 2,
@@ -293,7 +302,7 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.7",
+				"BIG TROUBLE   /   Beta 0.7.1",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -380,12 +389,11 @@ func gameplay():
 			draw_rect(Rect2(center + v - Vector2(6, 6), Vector2(12, 12)), Color("93a7bd"))
 		elif o.kind in ["Car", "Bus"]:
 			draw_circle(center + v, 2, GOLD)
-	draw_colored_polygon(
-		PackedVector2Array(
-			[center + Vector2(0, -10), center + Vector2(-7, 7), center + Vector2(7, 7)]
-		),
-		MINT
-	)
+	var heading = g.yaw - g.facing if g.touch else 0.0
+	var arrow = PackedVector2Array()
+	for tip in [Vector2(0, -12), Vector2(-8, 8), Vector2(8, 8)]:
+		arrow.append(center + tip.rotated(heading))
+	draw_colored_polygon(arrow, MINT)
 	box(w - 280, 19, 190, 51, NAVY)
 	words("RESPONSE   %d / 7" % g.level, w - 184, 53, 24, WHITE, FONT, 1)
 	box(w - 227, 263, 212, 34, NAVY)
@@ -480,9 +488,11 @@ func gameplay():
 	var stomp = "SLAM" if g.motion.airborne else "STOMP"
 	var grab = "THROW" if g.held else "GRAB"
 	if g.touch:
-		var root = origin if stick != -1 else Vector2(149, 561)
-		draw_circle(root, 99, Color(.07, .12, .22, .5))
-		draw_circle(root + g.move_input * 68, 38, WHITE)
+		draw_circle(PAD, 99, Color(.07, .12, .22, .5))
+		draw_circle(PAD + g.move_input * 68, 38, WHITE)
+		if stick != -1 and not on_pad:
+			draw_arc(pointer, 33, 0, TAU, 32, NAVY, 8, true)
+			draw_arc(pointer, 33, 0, TAU, 32, GOLD, 4, true)
 		for i in 6:
 			var x = w - [147, 259, 147, 259, 375, 147][i]
 			var y = [595, 595, 490, 490, 490, 387][i]
@@ -593,6 +603,28 @@ func release_all():
 	game.move_input = Vector2.ZERO
 
 
+func steer():
+	# Project the finger onto the street relative to the giant's feet. Use
+	# the unshaken camera so footsteps and jumps cannot reverse the controls.
+	var offset = pointer - PAD
+	var direction = offset
+	if not on_pad:
+		var distance = maxf(2.0, game.boom / game.size)
+		var pitch = game.pitch
+		var depth = distance + 8.0 * sin(pitch)
+		var height = distance * sin(pitch) + 8.0
+		var focal = 360.0 / (scale_ui * tan(deg_to_rad(game.camera.fov * .5)))
+		var feet = minf(360 + 8 * cos(pitch) * focal / depth, 570)
+		offset = pointer - Vector2(w * .5, feet)
+		# Perspective foreshortens forward movement more than lateral movement.
+		direction = Vector2(offset.x * height / depth, offset.y)
+	var deadzone = 8.0 if on_pad else 18.0
+	var speed = clampf((offset.length() - deadzone) / (68.0 - deadzone), 0, 1)
+	game.move_input = direction.normalized() * speed
+	if speed > 0:
+		game.facing = game.yaw + atan2(-direction.x, -direction.y)
+
+
 func turn(delta):
 	game.yaw -= delta.x * .004 * game.setting("sens", 1.0)
 	game.pitch = clampf(game.pitch + delta.y * .003 * game.setting("sens", 1.0), .12, 1.04)
@@ -659,7 +691,8 @@ func _input(e):
 			turn(e.relative)
 	elif e is InputEventScreenDrag:
 		if e.index == stick:
-			game.move_input = ((local_point(e.position) - origin) / 68).limit_length()
+			pointer = local_point(e.position)
+			steer()
 		if e.index == look:
 			turn(e.relative)
 	elif e is InputEventScreenTouch or e is InputEventMouseButton:
@@ -690,10 +723,13 @@ func _input(e):
 			if not finger and not game.touch and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 				game.resume()
 			if finger:
-				if p.x < w * .43:
+				var map_touch = p.distance_to(Vector2(w - 121, 172)) <= 87
+				if stick == -1 and not map_touch:
 					stick = idx
-					origin = p
-				else:
+					pointer = p
+					on_pad = p.distance_to(PAD) <= 110
+					steer()
+				elif look == -1:
 					look = idx
 			elif e.button_index == MOUSE_BUTTON_LEFT:
 				click("punch", idx)

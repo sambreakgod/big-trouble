@@ -32,7 +32,7 @@ def purple_robe(image):
     return sum(n for n, (r, g, b) in colors if b > r + 30 and b > g + 30 and r > 50 and g < 115) > 300
 
 
-def exercise(browser, touch, boss=False, toddler=False, slam=False):
+def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False):
     errors = []
     page = browser.new_page(viewport={"width": 640, "height": 360}, has_touch=touch)
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -41,6 +41,24 @@ def exercise(browser, touch, boss=False, toddler=False, slam=False):
     click = page.touchscreen.tap if touch else page.mouse.click
     gold = (255, 220, 56)
     wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "menu")
+    if steer:
+        click(150, 230)
+        wait_for(page, lambda im: im.getpixel((20, 15)) == (20, 34, 62), "touch steering arena")
+        session = page.context.new_cdp_session(page)
+        def finger(event, x=None):
+            points = [] if x is None else [{"x": x, "y": 243, "id": 1}]
+            session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+        mint = (83, 243, 189)
+        finger("touchStart", 420)
+        wait_for(page, lambda im: im.getpixel((576, 84)) == mint, "face right on touch")
+        finger("touchMove", 230)
+        wait_for(page, lambda im: im.getpixel((582, 84)) == mint, "turn left on drag")
+        finger("touchEnd")
+        wait_for(page, lambda im: im.getpixel((582, 84)) == mint and
+                 im.getpixel((75, 280)) == (255, 248, 230), "stop and hold heading")
+        assert not errors, errors
+        page.close()
+        return
     if slam:
         click(150, 230)
         wait_for(page, lambda im: im.getpixel((20, 15)) == (20, 34, 62), "slam arena")
@@ -195,6 +213,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     browser = pw.chromium.launch(executable_path=which("chromium"), args=[
         "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-dev-shm-usage"
     ])
+    exercise(browser, True, steer=True)
     exercise(browser, False, boss=True)
     exercise(browser, True, slam=True)
     exercise(browser, False, slam=True)

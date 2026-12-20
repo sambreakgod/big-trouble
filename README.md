@@ -8,7 +8,8 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 
 | Action | Desktop | Touch |
 |---|---|---|
-| Walk and look | WASD and mouse | Left stick and right swipe |
+| Walk and aim | WASD and mouse | Hold the street and drag, or use the left stick |
+| Rotate camera | Mouse | Swipe the minimap or drag a second finger while moving |
 | Sprint | Hold Shift | Hold Run |
 | Jump | E | Jump |
 | Ground slam | Space while airborne | Slam while airborne |
@@ -18,6 +19,8 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
 | Giant special | Q | Flop, Spin, Riff, Kick, Fuss or Roar |
 | Pause | P or Escape | II |
+
+On touchscreens, hold a spot on the street to walk and turn towards your finger. Drag around the giant to steer. Lift to stop and keep facing that way. Use the mint minimap arrow to check your aim before punching or throwing.
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
 

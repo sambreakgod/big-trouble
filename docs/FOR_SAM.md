@@ -7,7 +7,7 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 3. **Cause trouble.** Hit a tall office repeatedly and watch the floors buckle. Stomp beside a row of cars. Use Q near several buildings and watch the combo and response level. Let attackers finish a run.
 4. **Check the save.** Buy Strength in Upgrades, reload the same browser origin and check its rank. Save data uses Godot's user storage. Private browsing or clearing site data can lose it.
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
-6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
+6. **Try a phone.** Rotate into landscape. Hold the street to the right of the giant, drag left, then lift. Check the giant stops facing left and throws in that direction. Steer with the stick and rotate the camera with a second finger. Try swiping the minimap while standing still. Check that the buttons remain accessible and the browser does not scroll.
 
 ## Beta 0.7 checks
 
