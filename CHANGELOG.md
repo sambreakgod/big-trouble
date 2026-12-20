@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 beta • Counterpunch
+
+- Added Brenda’s quake, a jump cue and a two-second double-damage opening.
+- Saved fastest wins for each challenge and displayed times on the results and challenge screens.
+- Fixed the health bar appearing empty after a single hit.
+- Added separation between ground responders and rooftop clearance for helicopters and jets.
+
 ## 0.6.0 beta • Maximum Mayhem
 
 - Added jumping, ground slams, sprint impacts and a charged punch follow-up to all six giants.

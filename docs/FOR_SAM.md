@@ -9,6 +9,12 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.7 checks
+
+- Start Beat Big Brenda. Wait for the third warning, jump inside the ring on gold, then use Slam when the banner turns mint. Try staying grounded on the next quake to compare.
+- Finish a challenge twice and reload the game. Check the faster time stays beside the mission and that an abandoned run cannot change it.
+- Draw a helicopter toward Little Ben and watch it climb. Look for groups of responders spreading out at junctions.
+
 ## Beta 0.6 checks
 
 - Start with Barry at the junction. Press E and then Space. On a phone, tap Jump and then the gold Slam button. Look for a combo, dust and an expanding ring. Repeat under Moon gravity.

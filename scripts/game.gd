@@ -407,6 +407,9 @@ func finish(success = false):
 		put("smashed", setting("smashed") + total)
 	elif mode == "Challenges" and won:
 		put(MISSIONS[mission], true)
+		var record = "time_" + MISSIONS[mission]
+		if elapsed > 0 and elapsed < setting(record, INF):
+			put(record, elapsed)
 		if MISSIONS[mission] == "Beat Big Brenda" and not unlocked(5):
 			put("giants", setting("giants") + [ROSTER[5].STATS.name])
 			unlocked_now = true
@@ -641,6 +644,8 @@ func blast(p, radius, damage, skip_flying = false, interrupt = false):
 func hit(o, damage, impulse = Vector3.ZERO):
 	if o.hp <= 0:
 		return
+	if o.kind == "Rival" and o.brain.exposed > 0:
+		damage *= 2
 	o.hp -= damage
 	var n = o.node
 	var p = n.position
@@ -796,20 +801,22 @@ func enemy_step(o, dt):
 	o.cool -= dt
 	if flying:
 		if o.get("flyby", 0) > 0:
-			o.flyby -= dt
-			n.position += o.heading * dt * 30
+			if city.responders.fly(city, n, o.heading * dt * 30, dt):
+				o.flyby -= dt
 			n.rotation.y = atan2(o.heading.x, o.heading.z)
 			return
+		var step = Vector3.ZERO
 		if delta.length() > reach:
-			n.position += direction * dt * 17
+			step = direction * dt * 17
 		elif o.cool > 0:
-			n.position += (
+			step = (
 				(
 					direction.rotated(Vector3.UP, o.orbit * PI / 2) * 8
 					+ direction * (delta.length() - 18)
 				)
 				* dt
 			)
+		city.responders.fly(city, n, step, dt)
 	elif delta.length() > reach or not city.streets.clear(n.position, hero.position):
 		city.streets.advance(o, hero.position, speed * dt)
 		return
@@ -875,6 +882,7 @@ func simulate(dt):
 			n.position += n.basis.z * o.speed * dt
 			n.position.x = wrapf(n.position.x, -245, 245)
 			n.position.z = wrapf(n.position.z, -245, 245)
+	city.responders.separate(city, dt)
 	for person in city.civilians:
 		if person.node.position.distance_squared_to(hero.position) < 12544:
 			city.street_life.walk(person, hero.position, dt, time, fx)
