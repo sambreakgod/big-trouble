@@ -4,7 +4,7 @@
 
 Barry starts at a junction with two parked vehicles, Little Bottom Council and a row of nearby shops. An ordinary punch can wreck a car. A tower takes several hits. Pick between spending the Belly Flop cooldown early for a quick combo or keeping it available when the tanks arrive.
 
-Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 7 m/s walking speed. He faces the camera's forward direction so players can strafe while aiming. His 2.2× sprint reaches 15.4 m/s. The camera pulls in immediately against building bounds and eases back out.
+Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 7 m/s walking speed. Mouse players can strafe while aiming. On touchscreens, each giant turns towards the movement finger independently of the camera. Directional attacks use the last touch heading. The fixed left stick steers relative to its centre. Street touches steer relative to the giant’s projected feet with a small dead zone and compensation for perspective. His 2.2× sprint reaches 15.4 m/s. The camera pulls in immediately against building bounds and eases back out.
 
 ## Maximum Mayhem
 

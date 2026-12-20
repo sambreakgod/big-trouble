@@ -52,6 +52,7 @@ var mode = ""
 var sandbox = [1, 1, 2, 2, 1, 1]
 var mission = 0
 var yaw = 0.0
+var facing = 0.0
 var pitch = .46
 var time = 0.0
 var elapsed = 0.0
@@ -362,6 +363,7 @@ func start(which):
 	spawn_timer = 0
 	elapsed = 0
 	yaw = 0
+	facing = 0
 	pitch = .46
 	counts.clear()
 	labels.clear()
@@ -424,6 +426,10 @@ func notify(words):
 
 
 func forward():
+	return Vector3.FORWARD.rotated(Vector3.UP, facing if touch else yaw)
+
+
+func camera_forward():
 	return Vector3.FORWARD.rotated(Vector3.UP, yaw)
 
 
@@ -716,9 +722,9 @@ func hit(o, damage, impulse = Vector3.ZERO):
 
 func summon_boss():
 	boss_sent = true
-	var pos = city.streets.spawn(hero.position + forward() * 25)
+	var pos = city.streets.spawn(hero.position + camera_forward() * 25)
 	if pos.distance_to(hero.position) < 15:
-		pos = city.streets.spawn(hero.position - forward() * 25)
+		pos = city.streets.spawn(hero.position - camera_forward() * 25)
 	boss = city.vehicle("Rival", pos, true)
 	notify("Big Brenda wants a word!")
 
@@ -760,7 +766,7 @@ func response(dt):
 			break
 		if kind == "Rival":
 			continue
-		var pos = hero.position + forward().rotated(Vector3.UP, randf_range(-1.7, 1.7)) * 32
+		var pos = hero.position + camera_forward().rotated(Vector3.UP, randf_range(-1.7, 1.7)) * 32
 		if kind in ["Jet", "Helicopter"]:
 			pos.y = 14
 		else:
@@ -891,7 +897,7 @@ func simulate(dt):
 func update_camera(dt = 0.0):
 	var pivot = hero.position + Vector3.UP * 8 * size
 	pivot.y -= hero.position.y * .32
-	var offset = (-forward() * cos(pitch) + Vector3.UP * sin(pitch)) * 28 * size
+	var offset = (-camera_forward() * cos(pitch) + Vector3.UP * sin(pitch)) * 28 * size
 	# Shorten the boom before it crosses an intact building.
 	var distance = offset.length()
 	for o in city.nearby(hero.position):
@@ -956,6 +962,8 @@ func advance(dt):
 	combo_time -= dt
 	if combo_time <= 0:
 		streak = 0
+	if touch and hud.stick != -1:
+		hud.steer()
 	var axis = (
 		move_input
 		+ Vector2(
@@ -1000,7 +1008,10 @@ func advance(dt):
 	if running and not motion.airborne:
 		motion.run_up = minf(5, motion.run_up + hero.position.distance_to(prior))
 	shadow.position = Vector3(pos.x, .15, pos.z)
-	hero.rotation.y = yaw + PI
+	if touch:
+		hero.rotation.y = rotate_toward(hero.rotation.y, facing + PI, dt * 21.0)
+	else:
+		hero.rotation.y = yaw + PI
 	step_timer -= dt * pace
 	if step_timer <= 0 and pace > 0 and not motion.airborne:
 		step_timer = .42
@@ -1038,7 +1049,7 @@ func advance(dt):
 		motion.pose(hero, held != null)
 	if held:
 		held.node.position = hero.hand.global_position
-		held.node.rotation = Vector3(0, yaw + PI / 2, 0)
+		held.node.rotation = Vector3(0, hero.rotation.y - PI / 2, 0)
 	simulate(dt)
 	fx.tick(dt, gravity, level)
 	update_camera(dt)

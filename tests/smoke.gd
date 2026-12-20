@@ -14,6 +14,22 @@ func check(condition, title):
 		print("PASS ", title)
 
 
+func finger(g, id, pos, pressed = true):
+	var event = InputEventScreenTouch.new()
+	event.index = id
+	event.position = pos
+	event.pressed = pressed
+	g.hud._input(event)
+
+
+func drag(g, id, pos, delta):
+	var event = InputEventScreenDrag.new()
+	event.index = id
+	event.position = pos
+	event.relative = delta
+	g.hud._input(event)
+
+
 func run():
 	var g = load("res://main.tscn").instantiate()
 	g.profile = "user://test-%d.cfg" % OS.get_process_id()
@@ -515,6 +531,65 @@ func run():
 	check(g.sun.light_energy < .4, "Night lighting")
 	g.home()
 	check(g.sun.light_energy > .8, "Daylight restored at menu")
+	g.sandbox_giant = 0
+	g.sandbox = [0, 1, 0, 0, 1, 1]
+	g.start("Sandbox")
+	g.hud.scale_ui = 1
+	g.hud.w = 1280
+	g.hud.buttons.clear()
+	finger(g, 0, Vector2(850, 486))
+	g._process(.15)
+	check(
+		g.hero.position.x > 1 and g.hero.basis.z.dot(Vector3.RIGHT) > .99 and g.yaw == 0,
+		"Street touch moves and faces right without camera spin"
+	)
+	drag(g, 0, Vector2(430, 486), Vector2(-420, 0))
+	g._process(.15)
+	g._process(.05)
+	check(
+		g.hero.basis.z.dot(Vector3.LEFT) > .99 and g.movement.x < 0,
+		"Drag reverses movement and facing"
+	)
+	finger(g, 0, Vector2(430, 486), false)
+	var stopped = g.hero.position
+	g._process(.1)
+	check(
+		g.hero.position.is_equal_approx(stopped) and g.forward().x < -.99,
+		"Release stops movement and retains aim"
+	)
+	var dummy = g.city.vehicle("Officer", stopped + Vector3.LEFT * 10)
+	g.attack("punch")
+	for i in 10:
+		g._process(.05)
+	check(dummy.hp <= 0, "Punch follows last touch heading")
+	finger(g, 2, Vector2(149, 561))
+	check(g.move_input == Vector2.ZERO, "Joystick centre stays still")
+	drag(g, 2, Vector2(149, 637), Vector2(0, 76))
+	g._process(.15)
+	check(g.movement.z > 6 and g.forward().z > .99, "Joystick turns toward player")
+	finger(g, 3, Vector2(750, 245))
+	drag(g, 3, Vector2(850, 245), Vector2(100, 0))
+	g._process(.1)
+	finger(g, 3, Vector2(850, 245), false)
+	check(
+		g.yaw < -.3 and g.hud.stick == 2 and g.movement.normalized().dot(g.forward()) > .99,
+		"Second finger orbits without stealing movement"
+	)
+	g.pause()
+	check(g.hud.stick == -1 and g.move_input == Vector2.ZERO, "Pause clears touch movement")
+	g.resume()
+	g.yaw = 0
+	g.start("Sandbox")
+	var car_to_throw = g.city.vehicle("Car", Vector3(2, 0, 0))
+	g.attack("grab")
+	for i in 10:
+		g._process(.05)
+	finger(g, 1, Vector2(850, 486))
+	g.attack("grab")
+	for i in 5:
+		g._process(.05)
+	check(car_to_throw.velocity.x > 40, "Throw follows touch direction")
+	g.hud.release_all()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout

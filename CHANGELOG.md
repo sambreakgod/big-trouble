@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 beta • Touch steering
+
+- All six giants follow a finger on the street or the left stick. Lifting stops movement and keeps the last aim for attacks.
+- Added a touch marker, rotating minimap arrow and mobile pause instructions. Swipe the minimap or use a second finger while moving to rotate the view.
+
 ## 0.7.0 beta • Counterpunch
 
 - Added Brenda’s quake, a jump cue and a two-second double-damage opening.
