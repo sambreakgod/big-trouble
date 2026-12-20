@@ -10,6 +10,16 @@ Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 7 m/s walki
 
 This giant monkey is available immediately. His base stats are 115 health, 90 stamina, 12 strength and 4.7 m/s walking speed. Power Chord hits a circle of radius 23 m centred 23 m forward. Size scales both distances. Aim down a street to catch both frontages. The guitar sound combines a root, fifth and octave with soft clipping.
 
+## Punch chain
+
+Each punch starts a 0.95-second window for the next input. A tap in the last 0.18 seconds of the first or second swing queues the follow-up. The second swing is a cross unless the giant is carrying something. The third hits a 12-metre radius centred 12 metres ahead before size upgrades. This chain counts swings independently of the Havoc streak, so players can start winding up while approaching a target.
+
+## Audio and rubble
+
+Six music voices run separately from six player effects and ten positional sounds. The camera hears distant collapses, crowd reactions, vehicle crashes and enemy hits with distance attenuation. The mixer saves gains in 5% increments. A legacy music-off preference starts at zero. The web build also stores the three levels in localStorage on slider release so a refresh during the filesystem write preserves the mix when browser storage is available.
+
+Each cleared building uses one cached rubble mesh selected from three low brick piles and three taller concrete variants. Piles rotate in quarter turns and disappear beyond 105 metres. The falling floor simulation still handles landing damage.
+
 ## Granzilla
 
 Banking any positive Rampage or Survival score unlocks Granzilla. The save loader also recognises high scores from the first beta. All six giants share purchased upgrades. Granzilla trades durability for stamina with 85 health, 125 stamina, 9 strength and 6 m/s walking speed. Handbag Hurricane lasts 1.65 seconds. Each revolution strikes a wider area at 20, 23 and 26 metres before size scaling. Movement continues throughout the attack.

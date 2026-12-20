@@ -9,6 +9,13 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape, drag on the left while swiping on the right, then press Stomp. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.5 checks
+
+- Tap Punch about twice a second. The second swing should show Haymaker Ready. Aim at a building and tap once more. Repeat with a car in hand and check that it stays attached until thrown.
+- Wait a full second between punches to let the timer expire. Stomping should also break the chain.
+- Turn Music down and keep Effects high. Return to the menu and reload to check the sliders. Listen on headphones while turning towards falling floors.
+- Compare the remains of a house and a tower. Both should leave rubble you can walk through.
+
 ## Beta 0.4 checks
 
 - Choose Giants → More Giants → Toddler Terror. Hold Run and tap Fuss once. Count four landings and check the last ring is wider.

@@ -313,6 +313,52 @@ func run():
 		g.unlocked(5) and g.sandbox_giant == 3,
 		"Prior Brenda win grants mutant without changing selection"
 	)
+	g.put("music", false)
+	g.volume()
+	check(g.fx.music_gain == 0 and g.fx.effects_gain == 1, "Old music mute stays independent")
+	g.put("music_gain", .5)
+	g.put("effects_gain", 0.)
+	g.volume()
+	var slot = g.fx.spatial_slot
+	var note = g.fx.note
+	g.fx.play_at(Vector3.RIGHT, "boom")
+	g.fx.music_note("kick", -10)
+	check(g.fx.spatial_slot == slot and g.fx.note != note, "Muted crashes leave music playing")
+	g.put("effects_gain", .5)
+	g.volume()
+	g.fx.play_at(Vector3.RIGHT, "boom", -6)
+	var speaker = g.fx.speakers[slot]
+	check(
+		speaker.position == Vector3.RIGHT and absf(speaker.volume_db + 12.02) < .02,
+		"Spatial sound position and gain"
+	)
+	g.sandbox_giant = 0
+	g.sandbox = [0, 1, 0, 0, 1, 1]
+	g.start("Sandbox")
+	g.attack("punch")
+	for i in 5:
+		g._process(.05)
+	g.attack("punch")
+	check(g.queued_punch, "Late punch buffers")
+	for i in 6:
+		g._process(.05)
+	check(g.action == "cross" and g.punches == 2, "Cross follows jab")
+	for i in 8:
+		g._process(.05)
+	var edge = g.city.vehicle("Officer", Vector3(0, 0, -21), true)
+	g.attack("punch")
+	check(g.action == "haymaker", "Third punch winds up")
+	for i in 15:
+		g._process(.05)
+	check(edge.hp <= 0 and g.punches == 0, "Haymaker reaches beyond a jab and resets")
+	g.attack("punch")
+	for i in 24:
+		g._process(.05)
+	check(g.punches == 0, "Punch chain expires")
+	var pile = g.city.collapse.rubble(g.city, g.art, Vector3.ZERO, 6)
+	check(
+		pile.mesh.get_surface_count() == 1 and pile.get_child_count() == 0, "Single surface rubble"
+	)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 beta
+
+- Added a timed punch chain with a cross and a wide Haymaker for all six giants.
+- Added independent volume sliders, separate music playback and positional world effects.
+- Replaced seven individual stones per destroyed building with a single reusable rubble mesh in six variations.
+
 ## 0.4.0 beta
 
 - Added Toddler Terror with a moving four-hit Temper Tantrum and The Abomination with an attack-interrupting Mutant Roar.

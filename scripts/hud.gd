@@ -16,6 +16,9 @@ const VALUES = [
 	["Moon", "Normal", "Heavy"],
 	["Half", "Normal", "Double", "Absurd"]
 ]
+const CHANNELS = ["volume", "music_gain", "effects_gain"]
+var slider = -1
+var slider_finger = -1
 var game
 var roster_start = 0
 var radar = []
@@ -247,19 +250,47 @@ func panel():
 					23
 				)
 		"Settings":
-			var choices = [
+			button(
+				"graphics",
 				"Graphics   " + ["Auto", "Fast", "Quality"][game.setting("graphics")],
-				"Volume   %d%%" % roundi(game.setting("volume", .7) * 100),
-				"Music   " + ("ON" if game.setting("music", true) else "OFF"),
-				"Camera shake   " + ("ON" if game.setting("shake", true) else "OFF"),
-				"Sensitivity   %.1fx" % game.setting("sens", 1.0)
+				x + 55,
+				151,
+				520,
+				57,
+				WHITE
+			)
+			var gains = [
+				game.setting("volume", .7), game.music_level(), game.setting("effects_gain", 1.0)
 			]
-			for i in choices.size():
-				button("set" + str(i), choices[i], x + 90, 162 + i * 85, 450, 62, WHITE)
+			for i in 3:
+				var y = 254 + i * 67
+				words(["Master", "Music", "Effects"][i], x + 55, y + 8, 25, WHITE)
+				box(x + 184, y - 5, 300, 10, Color("40567a"))
+				box(x + 184, y - 5, 300 * gains[i], 10, MINT)
+				draw_circle(Vector2(x + 184 + 300 * gains[i], y), 14, GOLD)
+				words("%d%%" % roundi(gains[i] * 100), x + 575, y + 8, 23, WHITE, FONT, 2)
+			button(
+				"shake",
+				"Camera shake   " + ("ON" if game.setting("shake", true) else "OFF"),
+				x + 55,
+				440,
+				520,
+				57,
+				WHITE
+			)
+			button(
+				"sens",
+				"Sensitivity   %.1fx" % game.setting("sens", 1.0),
+				x + 55,
+				519,
+				520,
+				57,
+				WHITE
+			)
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.4",
+				"BIG TROUBLE   /   Beta 0.5",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -411,6 +442,11 @@ func gameplay():
 	box(w / 2 - 193, 603, 386, 45, NAVY)
 	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
 	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button
+	var punch = "SMASH" if g.punches == 2 else "PUNCH"
+	if g.punches:
+		box(w / 2 - 87, 539, 174, 43, NAVY)
+		words("HAYMAKER READY" if g.punches == 2 else "PUNCH AGAIN", w / 2, 567, 21, GOLD, FONT, 1)
+		meter(w / 2 - 87, 579, g.chain_time / .95, GOLD, 174)
 	var grab = "THROW" if g.held else "GRAB"
 	if g.touch:
 		var root = origin if stick != -1 else Vector2(149, 561)
@@ -421,7 +457,7 @@ func gameplay():
 			var y = [595, 595, 490, 490, 490][i]
 			button(
 				["punch", "stomp", "grab", "flop", "run"][i],
-				["PUNCH", "STOMP", grab, cooldown, "RUN"][i],
+				[punch, "STOMP", grab, cooldown, "RUN"][i],
 				x,
 				y,
 				102,
@@ -433,7 +469,9 @@ func gameplay():
 		box(w / 2 - 411, 658, 822, 45, NAVY)
 		words(
 			(
-				"WASD  MOVE     SHIFT  RUN     LMB  PUNCH     RMB  "
+				"WASD  MOVE     SHIFT  RUN     LMB  "
+				+ punch
+				+ "     RMB  "
 				+ grab
 				+ "     SPACE  STOMP     Q  "
 				+ cooldown
@@ -474,19 +512,14 @@ func click(id, index):
 	elif id.begins_with("job"):
 		g.mission = i
 		g.start("Challenges")
-	elif id.begins_with("set"):
-		match i - 1:
-			-1:
+	elif id in ["graphics", "shake", "sens"]:
+		match id:
+			"graphics":
 				g.put("graphics", (g.setting("graphics") + 1) % 3)
 				g.apply_graphics()
-			0:
-				g.put("volume", fmod(g.setting("volume", .7) + .1, 1.1))
-				g.volume()
-			1:
-				g.put("music", not g.setting("music", true))
-			2:
+			"shake":
 				g.put("shake", not g.setting("shake", true))
-			3:
+			"sens":
 				g.put("sens", .5 + fmod(g.setting("sens", 1.0), 2))
 		g.persist()
 	else:
@@ -527,8 +560,46 @@ func turn(delta):
 	game.pitch = clampf(game.pitch + delta.y * .003 * game.setting("sens", 1.0), .12, 1.04)
 
 
+func adjust_gain(x):
+	var gain = clampf(roundf((x - (w / 2 - 131)) / 15) / 20, 0, 1)
+	game.put(CHANNELS[slider], gain)
+	game.volume()
+
+
+func mix_input(e):
+	var mouse = e is InputEventMouseButton or e is InputEventMouseMotion
+	if not mouse and not (e is InputEventScreenTouch or e is InputEventScreenDrag):
+		return false
+	if e is InputEventMouseButton and e.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	var idx = -2 if mouse else e.index
+	var p = local_point(e.position)
+	var motion = e is InputEventMouseMotion or e is InputEventScreenDrag
+	if slider == -1:
+		if motion or not e.pressed or p.x < w / 2 - 156 or p.x > w / 2 + 194:
+			return false
+		var row = roundi((p.y - 254) / 67)
+		if row < 0 or row > 2 or absf(p.y - 254 - row * 67) > 30:
+			return false
+		slider = row
+		slider_finger = idx
+	elif idx != slider_finger:
+		return true
+	adjust_gain(p.x)
+	if not motion and not e.pressed:
+		game.save_mix()
+		if slider == 1:
+			game.fx.music_note("high", -15)
+		else:
+			game.fx.play("punch", -10)
+		slider = -1
+	return true
+
+
 func _input(e):
 	if not game:
+		return
+	if game.screen == "Settings" and mix_input(e):
 		return
 	var play = game.screen == "play"
 	if e is InputEventKey and e.pressed and not e.echo:

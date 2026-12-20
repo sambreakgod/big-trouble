@@ -5,6 +5,12 @@ var cursor = 0
 var sounds = {}
 var voices = []
 var slot = 0
+var speakers = []
+var spatial_slot = 0
+var band = []
+var note = 0
+var music_gain = 1.0
+var effects_gain = 1.0
 var beat = 0
 var timer = 0.0
 
@@ -27,10 +33,19 @@ func build(a):
 			spare.append({"node": n})
 			continue
 		pool.append({"node": n, "life": 0.0, "v": Vector3.ZERO, "dust": i % 5 == 4})
-	for i in 12:
-		var speaker = AudioStreamPlayer.new()
+	for bank in [voices, band]:
+		for i in 6:
+			var speaker = AudioStreamPlayer.new()
+			add_child(speaker)
+			bank.append(speaker)
+	for i in 10:
+		var speaker = AudioStreamPlayer3D.new()
+		speaker.unit_size = 32
+		speaker.max_distance = 150
+		speaker.max_db = -3
+		speaker.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 		add_child(speaker)
-		voices.append(speaker)
+		speakers.append(speaker)
 	for key in [
 		"step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat", "chord"
 	]:
@@ -75,11 +90,36 @@ func build(a):
 		sounds[key] = wav
 
 
+func play_at(p, key, db = -6, pitch = 1.0):
+	if effects_gain <= 0:
+		return
+	var s = speakers[spatial_slot]
+	spatial_slot = (spatial_slot + 1) % speakers.size()
+	s.position = p
+	s.stream = sounds[key]
+	s.volume_db = db + linear_to_db(effects_gain)
+	s.pitch_scale = pitch
+	s.play()
+
+
+func music_note(key, db, pitch = 1.0):
+	if music_gain <= 0:
+		return
+	var s = band[note]
+	note = (note + 1) % band.size()
+	s.stream = sounds[key]
+	s.volume_db = db + linear_to_db(music_gain)
+	s.pitch_scale = pitch
+	s.play()
+
+
 func play(key, db = -6, pitch = 1.0):
+	if effects_gain <= 0:
+		return
 	var s = voices[slot]
 	slot = (slot + 1) % voices.size()
 	s.stream = sounds[key]
-	s.volume_db = db
+	s.volume_db = db + linear_to_db(effects_gain)
 	s.pitch_scale = pitch
 	s.play()
 
@@ -95,21 +135,21 @@ func burst(p, amount, force):
 		b.node.show()
 
 
-func tick(dt, gravity, level, music):
+func tick(dt, gravity, level):
 	step_wave(dt)
 	fire_tick(dt)
 	update_dolls(dt, gravity)
 	timer -= dt
-	if timer <= 0 and music:
+	if timer <= 0 and music_gain > 0:
 		timer = .16 - level * .006
 		if beat % 4 == 0:
-			play("kick", -14)
+			music_note("kick", -14)
 		if beat % 2 == 0:
-			play("bass", -18, [1.0, 1.0, 1.19, 1.5, .75, .75, .89, 1.19][beat / 2])
+			music_note("bass", -18, [1.0, 1.0, 1.19, 1.5, .75, .75, .89, 1.19][beat / 2])
 		if beat % 4 == 2 or level >= 3:
-			play("hat", -23)
+			music_note("hat", -23)
 		if level >= 2 and beat % 3 == 0:
-			play("high", -24, [1.0, 1.19, 1.5, 2.0][beat % 4])
+			music_note("high", -24, [1.0, 1.19, 1.5, 2.0][beat % 4])
 		beat = (beat + 1) % 16
 	for b in pool:
 		if b.life <= 0:

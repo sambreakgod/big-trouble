@@ -63,6 +63,9 @@ var action = ""
 var duration = 0.0
 var remaining = 0.0
 var special = 0.0
+var punches = 0
+var chain_time = 0.0
+var queued_punch = false
 var shake = 0.0
 var freeze = 0.0
 var points = 0
@@ -144,6 +147,7 @@ func select_giant(index):
 
 func load_profile():
 	save.load(profile)
+	load_web_mix()
 	var owned = setting("giants", ["Big Barry"])
 	var available = [2, 3, 4]
 	if setting("Beat Big Brenda", false):
@@ -234,7 +238,46 @@ func apply_graphics():
 	)
 
 
+# The web filesystem flushes asynchronously. Mirror just the three numeric
+# gains synchronously on release so a quick refresh cannot undo a mute.
+func save_mix():
+	persist()
+	if OS.has_feature("web"):
+		var gains = [setting("volume", .7), music_level(), setting("effects_gain", 1.0)]
+		var values = JSON.stringify(gains)
+		JavaScriptBridge.eval(
+			(
+				"try { localStorage.setItem('big-trouble.mix.v1', %s) } catch (_) {}"
+				% JSON.stringify(values)
+			)
+		)
+
+
+func load_web_mix():
+	if not OS.has_feature("web"):
+		return
+	var raw = JavaScriptBridge.eval(
+		"try { localStorage.getItem('big-trouble.mix.v1') } catch (_) { null }"
+	)
+	if not raw is String:
+		return
+	var gains = JSON.parse_string(raw)
+	if not gains is Array or gains.size() != 3:
+		return
+	for value in gains:
+		if not value is float or not is_finite(value) or value < 0 or value > 1:
+			return
+	for i in 3:
+		put(hud.CHANNELS[i], gains[i])
+
+
+func music_level():
+	return setting("music_gain", 1.0 if setting("music", true) else 0.0)
+
+
 func volume():
+	fx.music_gain = music_level()
+	fx.effects_gain = setting("effects_gain", 1.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(setting("volume", .7)))
 
 
@@ -288,6 +331,9 @@ func start(which):
 	action = ""
 	remaining = 0
 	special = 0
+	punches = 0
+	chain_time = 0
+	queued_punch = false
 	shake = 0
 	freeze = 0
 	points = 0
@@ -361,7 +407,11 @@ func forward():
 
 
 func attack(what):
-	if screen != "play" or remaining > 0:
+	if screen != "play":
+		return
+	if remaining > 0:
+		if what == "punch" and action in ["punch", "cross"] and remaining <= .18:
+			queued_punch = true
 		return
 	if what == "flop" and special > 0:
 		return
@@ -390,9 +440,23 @@ func attack(what):
 		special = 12 - upgrade(6) * 1.4
 		what = stats.attack
 		spins = 0
+	if what == "punch":
+		punches += 1
+		chain_time = .95
+		if punches == 2 and not held:
+			what = "cross"
+		elif punches == 3:
+			what = "haymaker"
+			punches = 0
+			chain_time = 0
+	else:
+		punches = 0
+		chain_time = 0
 	action = what
 	duration = {
 		"punch": .38,
+		"cross": .36,
+		"haymaker": .57,
 		"stomp": .69,
 		"grab": .36,
 		"throw": .4,
@@ -464,8 +528,14 @@ func impact():
 	var radius = 7.0
 	var damage = power() * 1.7
 	match action:
-		"punch":
+		"punch", "cross":
 			p += forward() * 8 * size
+		"haymaker":
+			p += forward() * 12 * size
+			radius = 12
+			damage *= 2.5
+			fx.play("punch", -2, .74)
+			notify("HAYMAKER!")
 		"stomp":
 			radius = 15 + upgrade(5) * 2
 			damage *= 1.25
@@ -473,10 +543,12 @@ func impact():
 			radius = 32
 			damage *= 4
 			p += forward() * 4 * size
-	fx.play("punch" if action == "punch" else "boom", 0)
+	fx.play(
+		"punch" if action in ["punch", "cross"] else "boom", 0, 1.17 if action == "cross" else 1.0
+	)
 	fx.burst(p + Vector3.UP * 2, 12, 9)
-	shake = .36 if action == "punch" else .85
-	if action in ["flop", "stomp"]:
+	shake = .36 if action in ["punch", "cross"] else .85
+	if action in ["flop", "stomp", "haymaker"]:
 		fx.shockwave(p, radius * size)
 	blast(p, radius * size, damage)
 
@@ -526,17 +598,10 @@ func hit(o, damage, impulse = Vector3.ZERO):
 		city.plots.erase(city.block_id(p))
 		city.buildings_near.erase(o)
 		city.streets.mark(p, false)
-		for i in 7:
-			var stone = art.block(
-				city,
-				p + Vector3(randf_range(-8, 8), 1, randf_range(-8, 8)),
-				Vector3(randf_range(3, 7), randf_range(1, 4), 4),
-				["8e6670", "c48565", "59637b"][i % 3]
-			)
-			stone.rotation = Vector3(randf(), randf() * 3, randf())
-		fx.play("boom", -3, randf_range(.7, 1.2))
+		city.collapse.rubble(city, art, p, o.sections.size())
+		fx.play_at(p, "boom", -3, randf_range(.7, 1.2))
 	else:
-		fx.play("crash", -8, randf_range(.8, 1.4))
+		fx.play_at(p, "crash", -8, randf_range(.8, 1.4))
 	fx.burst(p + Vector3.UP * 3, 22, 14)
 	n.queue_free()
 	streak = mini(streak + 1, 20)
@@ -641,7 +706,7 @@ func enemy_step(o, dt):
 		o.warning -= dt
 		if o.warning <= 0:
 			fx.burst(o.target, 8, 9)
-			fx.play("punch", -9)
+			fx.play_at(o.target, "punch", -9)
 			if hero.position.distance_to(o.target) < o.range_radius * size:
 				hero.hurt = .24
 				shake = .46
@@ -795,6 +860,9 @@ func advance(dt):
 	status_time -= dt
 	shake = maxf(0, shake - 2 * dt)
 	special = maxf(0, special - dt)
+	chain_time = maxf(0, chain_time - dt)
+	if chain_time == 0:
+		punches = 0
 	combo_time -= dt
 	if combo_time <= 0:
 		streak = 0
@@ -861,12 +929,15 @@ func advance(dt):
 		remaining = maxf(0, remaining - dt)
 		if remaining <= 0:
 			action = ""
+			if queued_punch:
+				queued_punch = false
+				attack("punch")
 	hero.animate(dt, pace, action, 1 - remaining / maxf(.01, duration), held != null)
 	if held:
 		held.node.position = hero.hand.global_position
 		held.node.rotation = Vector3(0, yaw + PI / 2, 0)
 	simulate(dt)
-	fx.tick(dt, gravity, level, setting("music", true))
+	fx.tick(dt, gravity, level)
 	update_camera(dt)
 	for label in labels.duplicate():
 		label.life -= dt
