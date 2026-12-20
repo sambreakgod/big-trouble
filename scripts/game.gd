@@ -18,7 +18,8 @@ const MISSIONS = [
 	"Destroy five tanks",
 	"Bus into an office",
 	"Flatten every shop",
-	"Beat Big Brenda"
+	"Beat Big Brenda",
+	"Wreck both trains"
 ]
 const WAVES = [
 	["Police", "Officer"],
@@ -343,6 +344,12 @@ func start(which):
 	hero.scale = Vector3.ONE * size
 	shadow.scale = Vector3(10, .07, 7) * size
 	hero.position = Vector3.ZERO
+	if mode == "Challenges" and mission == 7:
+		hero.position.x = city.street_life.rail.CENTER
+		var trains = city.street_life.rail.trains
+		trains[0].node.position.z = -48
+		trains[1].node.position.z = 207
+		city.vehicle("Bus", hero.position + Vector3.FORWARD * 6)
 	hero.rotation.y = PI
 	health = stats.health + 25 * upgrade(1)
 	stamina = stats.stamina + 20 * upgrade(3)
@@ -468,6 +475,9 @@ func attack(what):
 		return
 	if what != "punch":
 		motion.charging = false
+	if what == "trap":
+		city.street_life.rail.place_vehicle(self)
+		return
 	if what == "grab":
 		if held:
 			what = "throw"
@@ -505,6 +515,7 @@ func attack(what):
 				notify("Get closer to a vehicle or rubble")
 				return
 			held.held = true
+			held.on_track = false
 			held.warning = 0
 			held.speed = 0
 	if what == "flop":
@@ -706,6 +717,9 @@ func hit(o, damage, impulse = Vector3.ZERO):
 		counts.hall = true
 	labels.append({"p": p + Vector3.UP * 6, "text": "+" + str(gain), "life": 1.24})
 	shake = .65
+	if o.kind == "Train":
+		fx.explode(p, 9)
+		fx.play_at(p, "boom", -5, .8)
 	if o.kind in ["Rival", "Robot", "Officer"]:
 		fx.tumble(p, 1.1 if o.kind == "Officer" else 5.0)
 	if o.kind in ["Petrol", "Tanker", "Helicopter", "Tank", "Bus", "Car", "Truck", "Robot"]:
@@ -871,6 +885,7 @@ func simulate(dt):
 	city.sights.tick(dt)
 	for landing in city.collapse.tick(dt, gravity, fx):
 		blast(landing.p, 12, landing.damage)
+	city.street_life.rail.tick(dt, elapsed, self)
 	city.street_life.scan(city.movers, dt)
 	for o in city.movers.duplicate():
 		if o.kind == "Helicopter":
@@ -882,12 +897,15 @@ func simulate(dt):
 			fly_vehicle(o, dt)
 		elif o.enemy:
 			enemy_step(o, dt)
+		elif o.get("on_track", false):
+			continue
 		elif o.has("cruise"):
 			city.street_life.drive(o, dt, elapsed)
 		elif o.speed:
 			n.position += n.basis.z * o.speed * dt
 			n.position.x = wrapf(n.position.x, -245, 245)
 			n.position.z = wrapf(n.position.z, -245, 245)
+	city.street_life.rail.collisions(self)
 	city.responders.separate(city, dt)
 	for person in city.civilians:
 		if person.node.position.distance_squared_to(hero.position) < 12544:
@@ -950,6 +968,8 @@ func advance(dt):
 		dt -= stop
 		if dt <= 0:
 			return
+	if mode == "Challenges" and mission == 7:
+		dt = minf(dt, 30.0 - elapsed)
 	if int((elapsed + dt) * 5) != int(elapsed * 5):
 		daylight(elapsed + dt)
 	elapsed += dt
@@ -1068,9 +1088,10 @@ func advance(dt):
 			counts.get("Tank", 0) >= 5,
 			counts.has("bus_hit"),
 			counts.get("Shop", 0) >= city.shop_count,
-			counts.has("Rival")
+			counts.has("Rival"),
+			counts.get("Train", 0) >= 2
 		]
 		if done[mission]:
 			finish(true)
-		elif mission == 0 and elapsed >= 60:
+		elif (mission == 0 and elapsed >= 60) or (mission == 7 and elapsed >= 30):
 			finish()

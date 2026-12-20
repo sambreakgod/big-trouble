@@ -29,6 +29,7 @@ const POINTS = {
 	"Stop": 30,
 	"Statue": 125,
 	"Billboard": 80,
+	"Barrier": 40,
 	"Bridge": 350
 }
 const DISTRICTS = [
@@ -441,6 +442,7 @@ func generate(a, traffic, crowd):
 	var express = vehicle("Train", Vector3(RAILS[1], 0, 180))
 	express.node.rotation.y = PI
 	express.speed = 23
+	street_life.rail.build(self, train, express)
 	for i in crowd:
 		var n = Node3D.new()
 		add_child(n)

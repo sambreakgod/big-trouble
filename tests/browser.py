@@ -32,7 +32,7 @@ def purple_robe(image):
     return sum(n for n, (r, g, b) in colors if b > r + 30 and b > g + 30 and r > 50 and g < 115) > 300
 
 
-def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False):
+def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False, rail=False):
     errors = []
     page = browser.new_page(viewport={"width": 640, "height": 360}, has_touch=touch)
     page.on("pageerror", lambda exc: errors.append(str(exc)))
@@ -41,6 +41,23 @@ def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False)
     click = page.touchscreen.tap if touch else page.mouse.click
     gold = (255, 220, 56)
     wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "menu")
+    if rail:
+        click(165, 266)
+        wait_for(page, lambda im: im.getpixel((198, 281)) == (255, 248, 230), "train challenge button")
+        click(312, 282)
+        def rail_markers(im):
+            area = im.crop((566, 48, 593, 126))
+            return im.getpixel((20, 15)) == (20, 34, 62) and sum(
+                n for n, rgb in area.getcolors(4096) if rgb == gold
+            ) >= 32
+        wait_for(page, rail_markers, "both train markers")
+        click(590, 264)
+        wait_for(page, lambda im: im.getpixel((517, 201)) == (83, 243, 189), "Block track button")
+        click(535, 215)
+        wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "train pile-up combo")
+        assert not errors, errors
+        page.close()
+        return
     if steer:
         click(150, 230)
         wait_for(page, lambda im: im.getpixel((20, 15)) == (20, 34, 62), "touch steering arena")
@@ -116,8 +133,8 @@ def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False)
         click(404, 264)
         wait_for(page, lambda im: im.getpixel((75, 226)) == gold, "Mega Chav preview")
         click(165, 266)
-        wait_for(page, lambda im: im.getpixel((198, 280)) == (255, 248, 230), "boss challenge")
-        click(310, 280)
+        wait_for(page, lambda im: im.getpixel((198, 254)) == (255, 248, 230), "boss challenge")
+        click(310, 254)
         wait_for(page, lambda im: im.getpixel((255, 102)) == (247, 66, 81), "Big Brenda health")
         page.keyboard.press("q")
         wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "Mega Kick combo")
@@ -213,6 +230,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     browser = pw.chromium.launch(executable_path=which("chromium"), args=[
         "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-dev-shm-usage"
     ])
+    exercise(browser, True, rail=True)
     exercise(browser, True, steer=True)
     exercise(browser, False, boss=True)
     exercise(browser, True, slam=True)

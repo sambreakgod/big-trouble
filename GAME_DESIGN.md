@@ -14,7 +14,11 @@ A five-metre sprint enables one ram against a shop, house or petrol station. Ram
 
 Static objects are indexed in 40 m blocks. Each blast or projectile snapshots intersecting blocks and all mobile objects so chain reactions can safely remove targets. The heaviest slab in a tall collapse can travel into the next block. Its landing hits within 12 m for up to 48 damage. A fuel tanker earns 180 base points and triggers a 30 m explosion. A thrown stone earns points for targets it breaks, never for breaking itself.
 
-Two trains run opposite ways along the east side of town. They wrap at the map boundary and can be thrown. Footbridges are breakable scenery. Traffic can still cross the tracks. A 150-second lighting cycle changes sky, haze, sunlight and ambient colour five times a second.
+Two trains run opposite ways along the east side of town. They wrap at the map boundary and can be thrown. Footbridges are breakable scenery. Each of 13 road crossings has two breakable barriers. The railway controller checks both trains across the map boundary and lowers the arms 2.5 seconds before arrival. They reopen after both trains clear the crossing by ten metres. Carried, airborne and destroyed trains stop triggering barriers. Each side controls its incoming lane independently. The gates control civilian braking. Giants and responders can still pass.
+
+Cars, buses and tankers can cause a train crash when crossing through a broken gate or when placed on the rails with Block. Normal traffic at intact crossings cannot trigger a crash. Block chooses the earliest arriving train on a track within 14 metres times giant size. The vehicle stays there until picked up, destroyed or hit. A collision wrecks the train, awards a 1,000-point Off the Rails bonus and launches the vehicle outwards using the thrown-vehicle simulation. Discoveries persist outside Sandbox.
+
+Away from the railway, drivers use the existing lane scan to check for traffic within ten metres of their intended merge point. Cars already on a crossing keep moving when the signal changes. A 150-second lighting cycle changes sky, haze, sunlight and ambient colour five times a second.
 
 ## The Kong of Rock and Rubble
 
@@ -77,7 +81,7 @@ Petrol forecourts ignite a 30 m blast, damaging nearby cars and buildings. Six r
 - Survival raises the minimum response every 22 seconds. Both scored modes award one coin per 160 points plus two per object, and one XP per ten points, rounded down.
 - Each of eight upgrades has five ranks. The next purchase costs 30 times the square of the new rank. Size increases visible scale, reach and damage together.
 - Sandbox ignores purchases, grants invulnerability and exposes six independent options. End and replay to rebuild the city. No coins or XP accrue.
-- Challenges save completion and the lowest winning simulation time separately for each mission. Pauses and hit-stop do not count. The car mission adds parked targets. The tank mission holds the response at level four.
+- Challenges save completion and the lowest winning simulation time separately for each mission. Pauses and hit-stop do not count. The car mission adds parked targets. The tank mission holds the response at level four. The rail mission starts the giant at the central crossing. The two trains arrive after three and nine seconds. Destroy both within 30 seconds to win.
 
 ## Extension points
 

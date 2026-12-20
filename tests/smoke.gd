@@ -590,6 +590,120 @@ func run():
 		g._process(.05)
 	check(car_to_throw.velocity.x > 40, "Throw follows touch direction")
 	g.hud.release_all()
+	g.start("Sandbox")
+	var roads = g.city.street_life
+	var rail = roads.rail
+	var crossing = rail.crossings[0]
+	var local = rail.trains[0]
+	local.node.position.z = -32
+	rail.tick(.8, 0)
+	check(
+		crossing.closed and crossing.angle == 0 and crossing.gates[0].lamp.visible,
+		"Approaching train closes barriers"
+	)
+	var driver = g.city.vehicle("Bus", Vector3.ZERO)
+	roads.register(driver, 1, g.city.rng)
+	driver.node.position = Vector3(137, 0, -3)
+	driver.turn_in = 3
+	for i in 20:
+		roads.drive(driver, .05, 6)
+	check(driver.speed == 0 and driver.node.position.x < 145, "Barrier stops bus on green")
+	g.hit(crossing.gates[0], 20)
+	roads.drive(driver, .05, 6)
+	check(
+		driver.speed > 0 and rail.blocked(Vector3.ZERO, 3) and g.counts.get("Barrier", 0) == 1,
+		"Smashed gate frees one approach"
+	)
+	local.held = true
+	rail.tick(.8, 1)
+	check(
+		not crossing.closed and not crossing.gates[1].lamp.visible,
+		"Grabbing train reopens crossing"
+	)
+	local.held = false
+	local.node.position.z = 234
+	rail.tick(.8, 2)
+	check(rail.crossings[-6].closed, "Crossing anticipates wraparound")
+	var merging = g.city.vehicle("Car", Vector3.ZERO)
+	roads.register(merging, 0, g.city.rng)
+	merging.turn_in = 1
+	merging.node.position = Vector3(3, 0, -3.1)
+	driver.node.position = Vector3(7, 0, -3)
+	roads.scan(g.city.movers, .3)
+	roads.drive(merging, .1, 1)
+	check(merging.heading == 0 and merging.speed == 0, "Yield to occupied lane")
+	driver.node.position.x += 20
+	roads.drive(merging, .3, 1)
+	check(merging.heading == 1, "Merge after gap opens")
+	g.select_giant(0)
+	g.mission = 7
+	g.start("Challenges")
+	check(
+		g.hero.position.x == 160 and g.city.street_life.rail.trains.size() == 2,
+		"Rail challenge at station"
+	)
+	for i in 205:
+		if i in [49, 169]:
+			g.attack("stomp")
+		g._process(.05)
+	check(
+		g.won and g.counts.get("Train", 0) == 2 and g.setting("time_Wreck both trains") > 0,
+		"Win rail challenge with two stomps"
+	)
+	g.start("Challenges")
+	g.elapsed = 29.99
+	g._process(.05)
+	check(not g.won and g.screen == "result", "Rail challenge timeout")
+	g.start("Sandbox")
+	var track = g.city.street_life.rail
+	var engine = track.trains[0]
+	engine.node.position.z = -3
+	var taxi = g.city.vehicle("Car", Vector3.ZERO)
+	g.city.street_life.register(taxi, 1, g.city.rng)
+	taxi.node.position = engine.node.position
+	track.collisions(g)
+	check(g.points == 0 and engine.hp > 0, "Intact crossing cannot award idle points")
+	g.hit(track.crossings[0].gates[0], 999)
+	taxi.held = true
+	track.collisions(g)
+	check(engine.hp > 0, "Held traffic cannot trigger a rail crash")
+	taxi.held = false
+	track.collisions(g)
+	check(
+		engine.hp <= 0 and taxi.velocity.y > 0 and taxi.velocity.x < 0,
+		"Broken gate launches crossing car"
+	)
+	check(not g.setting("Off the Rails", false), "Sandbox keeps rail discovery out of save")
+	g.start("Challenges")
+	g.attack("grab")
+	for i in 10:
+		g._process(.05)
+	var trap = g.held
+	check(trap != null and trap.kind == "Bus", "Rail mission provides bus")
+	g.hud.click("trap", 2)
+	check(
+		g.held == null and trap.on_track and trap.node.position.x == 154,
+		"Block first arriving track"
+	)
+	for i in 60:
+		g._process(.05)
+	data.load(g.profile)
+	check(
+		(
+			g.counts.get("Train", 0) == 1
+			and trap.hp <= 0
+			and g.points >= 1200
+			and data.get_value("player", "Off the Rails", false)
+		),
+		"Rail crash chain and saved secret"
+	)
+	g.start("Sandbox")
+	var remote = g.city.vehicle("Car", Vector3.RIGHT * 3)
+	g.attack("grab")
+	for i in 9:
+		g._process(.05)
+	g.attack("trap")
+	check(g.held == remote, "Block unavailable away from tracks")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout
