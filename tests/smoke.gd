@@ -255,22 +255,59 @@ func run():
 	g.boss.node.position = Vector3(0, 0, -8)
 	g.boss.cool = 0
 	g.enemy_step(g.boss, .05)
-	check(g.boss.warning > 0 and not g.boss.brain.slam, "Boss telegraphs hook")
+	check(g.boss.warning > 0 and g.boss.brain.strike == "hook", "Boss telegraphs hook")
 	g.enemy_step(g.boss, 1.3)
 	check(g.health == 82, "Hook connects")
 	g.hit(g.boss, 165)
 	g.boss.cool = 0
 	g.enemy_step(g.boss, .05)
-	check(g.boss.brain.slam and g.boss.range_radius == 10, "Boss switches to area slam")
+	check(g.boss.brain.strike == "slam" and g.boss.range_radius == 10, "Boss switches to area slam")
 	g.hero.position.x = 14
 	g.enemy_step(g.boss, 1.9)
 	check(g.health == 82 and g.boss.cool < 1.2, "Dodge and furious recovery")
+	g.hero.position = Vector3.ZERO
+	g.boss.cool = 0
+	g.enemy_step(g.boss, .05)
+	check(
+		g.boss.brain.strike == "quake" and g.boss.range_radius == 22, "Third attack warns of quake"
+	)
+	g.enemy_step(g.boss, 1.7)
+	check(g.health == 64 and g.boss.brain.exposed == 0, "Grounded quake deals 18 damage")
+	g.boss.brain.rounds = 2
+	g.boss.cool = 0
+	g.enemy_step(g.boss, .05)
+	g.enemy_step(g.boss, .95)
+	g.attack("jump")
+	for i in 16:
+		g._process(.05)
+	check(g.health == 64 and g.boss.brain.exposed > 1.8, "Jump clears quake and opens counter")
+	var prior_hp = g.boss.hp
+	g.hit(g.boss, 10)
+	check(g.boss.hp == prior_hp - 20, "Counter doubles damage")
+	for i in 42:
+		g._process(.05)
+	g.hit(g.boss, 10)
+	check(g.boss.hp == prior_hp - 30, "Counter expires after two seconds")
 	g.hit(g.boss, 999)
 	g._process(.1)
 	check(
 		g.won and g.boss == null and g.setting("Beat Big Brenda", false),
 		"Boss challenge victory persists"
 	)
+	data.load(g.profile)
+	var record = g.elapsed
+	check(
+		is_equal_approx(data.get_value("player", "time_Beat Big Brenda", 0), record),
+		"Challenge time saved"
+	)
+	g.start("Challenges")
+	g.elapsed = record + 3
+	g.finish(true)
+	check(g.setting("time_Beat Big Brenda") == record, "Slower win preserves record")
+	g.start("Challenges")
+	g.elapsed = record * .5
+	g.finish(true)
+	check(g.setting("time_Beat Big Brenda") == record * .5, "Faster win improves record")
 	g.start("Rampage")
 	var petrol = g.city.plots[Vector2i(-1, -2)]
 	var victim = g.city.vehicle("Car", petrol.node.position + Vector3.RIGHT * 16)
@@ -439,6 +476,41 @@ func run():
 		bridges[0].hp <= 0 and not g.city.targets(site, 12).has(bridges[0]),
 		"Destroyed bridge leaves collision index"
 	)
+	var squad = g.city.responders
+	var armoured = g.city.vehicle("Tank", Vector3.ZERO, true)
+	var patrol = g.city.vehicle("Police", Vector3.ZERO, true)
+	for i in 12:
+		squad.separate(g.city, .05)
+	check(
+		armoured.node.position.distance_to(patrol.node.position) >= 4.99,
+		"Overlapping responders separate"
+	)
+	patrol.node.position = armoured.node.position
+	armoured.warning = 1
+	var anchored = armoured.node.position
+	squad.separate(g.city, .05)
+	check(
+		armoured.node.position == anchored and patrol.node.position != anchored,
+		"Warnings anchor the attacker"
+	)
+	patrol.held = true
+	var before_push = patrol.node.position
+	squad.separate(g.city, .05)
+	check(patrol.node.position == before_push, "Separation ignores held vehicles")
+	var jet = g.city.vehicle("Jet", Vector3(60, 14, -60), true)
+	check(jet.node.position.y >= 45, "Aircraft spawn above Little Ben")
+	jet.node.position = Vector3(60, 14, -40)
+	var clear_roof = true
+	for i in 18:
+		squad.fly(g.city, jet.node, Vector3.FORWARD, .05)
+		clear_roof = clear_roof and (jet.node.position.z >= -43 or jet.node.position.y >= 45)
+	check(clear_roof, "Aircraft wait for clearance")
+	for i in 14:
+		squad.fly(g.city, jet.node, Vector3.FORWARD, .05)
+	check(jet.node.position.z < -45 and jet.node.position.y >= 45, "Climb then cross roof")
+	g.hit(g.city.plots[Vector2i(1, -2)], 999)
+	squad.fly(g.city, jet.node, Vector3.ZERO, .05)
+	check(jet.node.position.y < 45, "Aircraft descend over demolished buildings")
 	g.daylight(75)
 	check(g.sun.light_energy < .4, "Night lighting")
 	g.home()

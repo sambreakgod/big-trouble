@@ -103,6 +103,27 @@ def exercise(browser, touch, boss=False, toddler=False, slam=False):
         wait_for(page, lambda im: im.getpixel((255, 102)) == (247, 66, 81), "Big Brenda health")
         page.keyboard.press("q")
         wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "Mega Kick combo")
+        # Watch the narrow jump window without the normal 1.3 s polling delay.
+        for _ in range(95):
+            page.wait_for_timeout(120)
+            shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
+            if shot.getpixel((269, 116)) == gold:
+                break
+        else:
+            raise AssertionError("quake jump cue")
+        assert shot.getpixel((43, 39)) == (247, 66, 81), "remaining health"
+        assert shot.getpixel((125, 39)) == (55, 69, 101), "lost health"
+        print("PASS partial health bar", flush=True)
+        print("PASS quake jump cue", flush=True)
+        page.keyboard.press("e")
+        for _ in range(16):
+            page.wait_for_timeout(120)
+            shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
+            if shot.getpixel((269, 116)) == (83, 243, 189):
+                break
+        else:
+            raise AssertionError("Brenda counter window")
+        print("PASS Brenda counter window", flush=True)
         assert not errors, errors
         page.close()
         return
@@ -174,11 +195,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
     browser = pw.chromium.launch(executable_path=which("chromium"), args=[
         "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--disable-dev-shm-usage"
     ])
+    exercise(browser, False, boss=True)
     exercise(browser, True, slam=True)
     exercise(browser, False, slam=True)
     exercise(browser, True, toddler=True)
     for mobile in [False, True]:
         exercise(browser, mobile)
-    exercise(browser, False, boss=True)
     browser.close()
     server.shutdown()

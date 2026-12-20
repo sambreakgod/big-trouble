@@ -66,6 +66,7 @@ var buildings_near = []
 var last_block = Vector2i(1000, 1000)
 var movers = []
 var civilians = []
+var responders = preload("res://scripts/responders.gd").new()
 var street_life = preload("res://scripts/traffic.gd").new()
 var buildings = []
 var shop_count = 0
@@ -258,6 +259,8 @@ func pick_stone(p, reach):
 
 
 func vehicle(kind, p, enemy = false):
+	if kind in ["Jet", "Helicopter"]:
+		p.y = maxf(p.y, responders.altitude(self, p))
 	var heavy = kind in ["Bus", "Train", "Tanker", "Tank", "Truck", "Armour", "Helicopter", "Jet"]
 	var obj = create(
 		kind,

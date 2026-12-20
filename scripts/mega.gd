@@ -99,7 +99,19 @@ func animate(dt, pace, action, progress, carrying):
 		arms[0].rotation.z = -1.6 * k
 	elif boxer:
 		arms[1].rotation.x = -1.23
-		if action == "slam":
+		if action == "quake":
+			var lift = sin(progress * PI)
+			body.position.y += 3 * lift
+			body.rotation.x = -.42 * lift
+			legs[0].rotation.x = -1.6 * lift
+			for i in 2:
+				arms[i].rotation.z = (2 * i - 1) * (1 + 1.7 * lift)
+		elif action == "dazed":
+			body.rotation.x = .48
+			body.rotation.z = .21 * sin(clock * 3)
+			for arm in arms:
+				arm.rotation.x = .15
+		elif action == "slam":
 			body.position.y += 6 * sin(progress * PI)
 			for arm in arms:
 				arm.rotation.x = -PI * progress

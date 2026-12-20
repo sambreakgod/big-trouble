@@ -177,15 +177,13 @@ func panel():
 			return
 		"result":
 			words(str(game.points) + "  HAVOC", w / 2, 247, 63, WHITE, TITLE, 1)
-			words(
-				"%d wrecked    /    %d seconds" % [game.total, game.elapsed],
-				w / 2,
-				320,
-				32,
-				MINT,
-				FONT,
-				1
-			)
+			var summary = "%d wrecked    /    %d seconds" % [game.total, game.elapsed]
+			if game.mode == "Challenges" and game.won:
+				summary = (
+					"%.2fs   /   Best %.2fs"
+					% [game.elapsed, game.setting("time_" + game.MISSIONS[game.mission])]
+				)
+			words(summary, w / 2, 320, 32, MINT, FONT, 1)
 			words(
 				(
 					"+%d COINS" % game.reward
@@ -233,15 +231,11 @@ func panel():
 		"Challenges":
 			for i in game.MISSIONS.size():
 				var task = game.MISSIONS[i]
-				button(
-					"job" + str(i),
-					task + ("   /   DONE" if game.setting(task, false) else ""),
-					x + 55,
-					150 + i * 64,
-					520,
-					55,
-					WHITE
-				)
+				var best = game.setting("time_" + task)
+				var suffix = "   /   DONE" if game.setting(task, false) else ""
+				if best > 0:
+					suffix = "   /   %.2fs" % best
+				button("job" + str(i), task + suffix, x + 55, 150 + i * 64, 520, 55, WHITE)
 		"Upgrades":
 			words(str(game.setting("coins")) + " COINS", w / 2, 164, 25, MINT, FONT, 1)
 			for i in 8:
@@ -299,7 +293,7 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.6",
+				"BIG TROUBLE   /   Beta 0.7",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -345,9 +339,9 @@ func gameplay():
 	box(20, 19, 269, 112, NAVY)
 	words(g.stats.get("short", g.stats.name).to_upper(), 36, 53, 27, GOLD)
 	words("HP", 36, 85, 20)
-	meter(73, 72, g.health / (g.stats.health + 25 * g.upgrade(1)), RED)
+	meter(73, 72, float(g.health) / (g.stats.health + 25 * g.upgrade(1)), RED)
 	words("SP", 36, 113, 20)
-	meter(73, 100, g.stamina / (g.stats.stamina + 20 * g.upgrade(3)), MINT)
+	meter(73, 100, float(g.stamina) / (g.stats.stamina + 20 * g.upgrade(3)), MINT)
 	box(w / 2 - 154, 19, 308, 76, NAVY)
 	words(str(g.points) + "  HAVOC", w / 2, 70, 42, GOLD, TITLE, 1)
 	if g.streak > 1:
@@ -399,8 +393,25 @@ func gameplay():
 	if g.boss != null:
 		var boss = g.boss
 		var state = "FURIOUS" if boss.hp <= boss.max_hp * .5 else "HEAVYWEIGHT"
-		if boss.warning > 0:
-			state = "SLAM!" if boss.brain.slam else "HOOK!"
+		if boss.brain.exposed > 0:
+			state = "COUNTER x2"
+		elif boss.warning > 0:
+			state = boss.brain.strike.to_upper() + "!"
+		if boss.brain.exposed > 0 or (boss.warning > 0 and boss.brain.strike == "quake"):
+			var counter = boss.brain.exposed > 0
+			# Leave enough airtime to clear the quake even under heavy gravity.
+			var jump_now = boss.warning <= minf(1.3, 45.0 * sqrt(g.size) / g.gravity)
+			var cue = "HIT HER!" if counter else ("JUMP NOW!" if jump_now else "GET READY")
+			var colour = MINT if counter else (GOLD if jump_now else RED)
+			box(w / 2 - 112, 222, 224, 44, colour)
+			words(cue, w / 2, 253, 26, NAVY, TITLE, 1)
+			meter(
+				w / 2 - 112,
+				266,
+				boss.brain.exposed / 2 if counter else boss.warning / boss.brain.windup,
+				colour,
+				224
+			)
 		box(w / 2 - 154, 163, 308, 55, NAVY)
 		words("BIG BRENDA   /   " + state, w / 2, 191, 22, GOLD, FONT, 1)
 		meter(w / 2 - 140, 199, float(boss.hp) / boss.max_hp, RED, 280)

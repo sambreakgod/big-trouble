@@ -2,7 +2,8 @@ extends RefCounted
 
 var actor
 var rounds = 0
-var slam = false
+var strike = "hook"
+var exposed = 0.0
 var windup = 0.0
 
 
@@ -23,19 +24,15 @@ func tick(g, o, dt):
 	var angry = o.hp <= o.max_hp * .5
 	var delta = g.hero.position - n.position
 	o.cool -= dt
+	if exposed > 0:
+		exposed = maxf(0, exposed - dt)
+		actor.animate(dt, 0, "dazed", exposed / 2, false)
+		return
 	if o.warning > 0:
 		o.warning = maxf(0, o.warning - dt)
-		actor.animate(dt, 0, "slam" if slam else "punch", 1 - o.warning / windup, false)
+		actor.animate(dt, 0, "punch" if strike == "hook" else strike, 1 - o.warning / windup, false)
 		if o.warning <= 0:
-			if g.hero.position.distance_to(o.target) < o.range_radius * g.size:
-				g.hero.hurt = .34
-				if g.mode != "Sandbox":
-					g.health -= 23 if slam else 13
-			g.shake = .95 if slam else .56
-			g.fx.burst(o.target, 24, 16)
-			g.fx.play_at(o.target, "boom" if slam else "punch")
-			g.fx.shockwave(o.target, o.range_radius * g.size)
-			o.cool = 1.05 if angry else 1.85
+			impact(g, o, angry)
 		return
 	var pursuing = delta.length() > 12 or not g.city.streets.clear(n.position, g.hero.position)
 	actor.animate(dt, 1 if pursuing else 0, "", 0, false)
@@ -46,9 +43,38 @@ func tick(g, o, dt):
 	if o.cool > 0:
 		return
 	rounds += 1
-	slam = rounds % 2 == 0
-	o.range_radius = 10 if slam else 5
-	windup = 1.8 if slam else 1.2
+	strike = ["hook", "slam", "quake"][(rounds - 1) % 3]
+	o.range_radius = {"hook": 5, "slam": 10, "quake": 22}[strike]
+	windup = {"hook": 1.2, "slam": 1.8, "quake": 1.65}[strike]
 	o.warning = windup
-	o.target = g.hero.position + Vector3.UP * .3 + g.movement * (.55 if angry else .15)
+	if strike == "quake":
+		o.target = n.position
+		g.fx.play_at(n.position, "siren", -8, .72)
+	else:
+		o.target = g.hero.position + g.movement * (.55 if angry else .15)
 	o.target.y = .3
+
+
+func impact(g, o, angry):
+	var radius = o.range_radius * g.size
+	var offset = g.hero.position - o.target
+	var connects = offset.length() < radius
+	o.cool = 1.05 if angry else 1.85
+	if strike == "quake":
+		var inside = Vector2(offset.x, offset.z).length() < radius
+		var cleared = g.hero.position.y >= 2 * g.size
+		connects = inside and not cleared
+		if inside and cleared:
+			exposed = 2.0
+			o.cool = exposed
+			g.notify("COUNTER!   Double damage")
+	if connects:
+		g.hero.hurt = .34
+		if g.mode != "Sandbox":
+			g.health -= {"hook": 13, "slam": 23, "quake": 18}[strike]
+	g.shake = .56 if strike == "hook" else .95
+	g.fx.burst(o.target, 24, 16)
+	g.fx.play_at(o.target, "punch" if strike == "hook" else "boom")
+	g.fx.shockwave(o.target, radius)
+	if strike == "quake":
+		g.fx.wave.material_override.albedo_color = Color("ff476c")

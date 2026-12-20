@@ -44,7 +44,7 @@ The Abomination has 145 health, 13 strength, 80 stamina and a speed of 5.5 m/s. 
 
 Mega Chav starts with 95 health, 110 stamina, 11 strength and 7 m/s speed. His kick sends nearby vehicles ahead at 66 m/s before upgrades and hits structures inside a circle with a 15-metre radius, centred 14 metres in front of him. Kicked vehicles survive the initial kick and can strike a second target.
 
-Big Brenda starts with 310 health. She alternates a marked hook and a wider slam. Below half health she closes the gap faster, leads the target more and shortens recovery from 1.85 to 1.05 seconds. Dodge before the countdown ends and hit her during recovery. The boss challenge isolates the fight. During regular play existing attackers remain, and reinforcements wait for the boss fight to finish.
+Big Brenda starts with 310 health. She cycles through a hook, a wider slam and a quake centred at her feet. Below half health she closes the gap faster, leads the target more and shortens recovery from 1.85 to 1.05 seconds. Dodge before the countdown ends and hit her during recovery. The quake has a 1.65-second warning. At impact it deals 18 damage inside a 22-metre radius. Jumping at least two metres inside the ring staggers Brenda for two seconds and doubles incoming damage. Radius and required clearance scale with giant size. Running outside the ring avoids damage without triggering a counter. The boss challenge isolates the fight. During regular play existing attackers remain, and reinforcements wait for the boss fight to finish.
 
 ## Little Bottom
 
@@ -67,7 +67,7 @@ Buildings start intact. As health falls, modular floors shear sideways, compress
 
 Each destruction adds one to the multiplier up to 20. Five quiet seconds reset it. The announcements change at 2, 3, 5, 10 and 20. The response advances at 1, 5, 12, 22, 36, 55 and 80 destroyed objects. Counting objects keeps high combos from immediately skipping every response tier. Standard attackers lock their targets for 1.6 seconds. Move outside the warning ring before impact.
 
-Ground units spawn on a five-metre navigation grid. Each building blocks its footprint plus clearance. When a building collapses the next path request accounts for the new opening. Ground units check for a clear shot before attacking. Helicopters circle between bursts. Jets fly through after firing. Tanks, jets and rivals predict movement when placing the warning ring, which stays fixed until impact.
+Ground units spawn on a five-metre navigation grid. Each building blocks its footprint plus clearance. When a building collapses the next path request accounts for the new opening. Ground units check for a clear shot before attacking. Nearby mobile responders spread apart, while aiming units and roadblocks stay fixed. Helicopters circle between bursts. Both aircraft types check their corners against building plots and climb before entering a roof footprint. Jets fly through after firing. Tanks, jets and rivals predict movement when placing the warning ring, which stays fixed until impact.
 
 Petrol forecourts ignite a 30 m blast, damaging nearby cars and buildings. Six reusable fireball meshes keep chains bounded visually. Smashing Little Ben or the Bottoms Up wheel adds 1,000 bonus Havoc per landmark. Outside Sandbox the discoveries also appear in Statistics.
 
@@ -77,7 +77,7 @@ Petrol forecourts ignite a 30 m blast, damaging nearby cars and buildings. Six r
 - Survival raises the minimum response every 22 seconds. Both scored modes award one coin per 160 points plus two per object, and one XP per ten points, rounded down.
 - Each of eight upgrades has five ranks. The next purchase costs 30 times the square of the new rank. Size increases visible scale, reach and damage together.
 - Sandbox ignores purchases, grants invulnerability and exposes six independent options. End and replay to rebuild the city. No coins or XP accrue.
-- Challenges save completion separately. The car mission adds parked targets. The tank mission holds the response at level four.
+- Challenges save completion and the lowest winning simulation time separately for each mission. Pauses and hit-stop do not count. The car mission adds parked targets. The tank mission holds the response at level four.
 
 ## Extension points
 
