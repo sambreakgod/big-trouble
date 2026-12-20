@@ -9,6 +9,12 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape. Hold the street to the right of the giant, drag left, then lift. Check the giant stops facing left and throws in that direction. Steer with the stick and rotate the camera with a second finger. Try swiping the minimap while standing still. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.8 checks
+
+- Choose Wreck both trains and stand still. With Barry, press Stomp about half a second before each train reaches you. Try at about 28 and 22 seconds remaining. Check the results and saved best time. Retry without attacking to check the timeout.
+- In Sandbox near Little Bottom Rail, watch both arms, the flashing lamps and the traffic. Grab an approaching train. If the other track is clear, the barriers should lift.
+- Break one gate. Cars on that approach can proceed on green while the opposite barrier continues to work.
+
 ## Beta 0.7 checks
 
 - Start Beat Big Brenda. Wait for the third warning, jump inside the ring on gold, then use Slam when the banner turns mint. Try staying grounded on the next quake to compare.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 beta • Last Train to Little Bottom
+
+- Added a timed train challenge, persistent best times for the new mission and two gold train markers.
+- Added 13 level crossings with breakable barriers, warning lights and a two-tone horn.
+- Civilian drivers brake for approaching trains and check for space before merging at ordinary junctions.
+
 ## 0.7.1 beta • Touch steering
 
 - All six giants follow a finger on the street or the left stick. Lifting stops movement and keeps the last aim for attacks.

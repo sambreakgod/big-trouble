@@ -24,6 +24,12 @@ On touchscreens, hold a spot on the street to walk and turn towards your finger.
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
 
+### Beta 0.8 • Last Train to Little Bottom
+
+Open **Challenges → Wreck both trains**. You have 30 seconds. Follow the two large gold dots on the minimap. Both trains pass through the starting crossing, one from ahead and one from behind. Try Stomp just before each arrival.
+
+Across all modes, striped gates lower as trains approach. Listen for a horn near the crossing. Smash a gate for 40 base Havoc Points and release the waiting lane once the traffic light is green.
+
 ### Beta 0.7 • Counterpunch
 
 Choose **Challenges → Beat Big Brenda**. Dodge the hook and slam. On her third attack, wait for the gold **Jump Now** banner and press **E** or tap **Jump**. Stay inside the quake ring and keep your feet off the ground until the mint banner appears. Then slam down for double damage.
@@ -90,6 +96,6 @@ Pull requests to main run the Godot checks and attach the web build. Pushes to m
 
 ## Scope
 
-The beta includes Rampage, configurable Sandbox, Survival and seven Challenges. Six giants are playable. Civilian vehicles turn left and brake at junctions. Cars can still overlap at merges and pedestrians follow fixed pavement loops. Ground responders spread out but can still bunch up in tight spaces. Aircraft climb over building plots and use simplified flight paths. Effects and sounds are generated in code. Fast mode uses a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
+The beta includes Rampage, configurable Sandbox, Survival and eight Challenges. Six giants are playable. Civilian vehicles brake at junctions and yield to occupied lanes before ordinary left turns. Cars can still overlap at merges and pedestrians follow fixed pavement loops. Ground responders spread out but can still bunch up in tight spaces. Aircraft climb over building plots and use simplified flight paths. Effects and sounds are generated in code. Fast mode uses a simplified shadow. Native phone packages, physical device performance and browsers outside Chromium still need validation.
 
 See [game design](GAME_DESIGN.md), [roadmap](ROADMAP.md), [changes](CHANGELOG.md) and [Sam's playtest guide](docs/FOR_SAM.md). The original models use primitive geometry. Anton and Barlow Condensed are bundled under their respective SIL Open Font Licenses in assets.

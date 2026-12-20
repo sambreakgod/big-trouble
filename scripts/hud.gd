@@ -244,7 +244,7 @@ func panel():
 				var suffix = "   /   DONE" if game.setting(task, false) else ""
 				if best > 0:
 					suffix = "   /   %.2fs" % best
-				button("job" + str(i), task + suffix, x + 55, 150 + i * 64, 520, 55, WHITE)
+				button("job" + str(i), task + suffix, x + 55, 147 + i * 56, 520, 49, WHITE)
 		"Upgrades":
 			words(str(game.setting("coins")) + " COINS", w / 2, 164, 25, MINT, FONT, 1)
 			for i in 8:
@@ -302,7 +302,7 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.7.1",
+				"BIG TROUBLE   /   Beta 0.8",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -374,13 +374,21 @@ func gameplay():
 		radar_time = g.elapsed
 		radar.clear()
 		for item in g.city.buildings + g.city.movers:
-			if item.node.position.distance_squared_to(g.hero.position) < 11025:
+			if (
+				item.kind == "Train"
+				or item.node.position.distance_squared_to(g.hero.position) < 11025
+			):
 				radar.append(item)
 	for o in radar:
 		if o.hp <= 0 or not is_instance_valid(o.node):
 			continue
 		var d = o.node.position - g.hero.position
 		var v = Vector2(d.x, d.z).rotated(g.yaw) * .76
+		if o.kind == "Train":
+			var marker = center + v.limit_length(74)
+			draw_circle(marker, 8, NAVY)
+			draw_circle(marker, 6, GOLD)
+			continue
 		if v.length() > 76:
 			continue
 		if o.enemy:
@@ -467,6 +475,10 @@ func gameplay():
 		objective = "%d / 20 cars    •    %ds" % [g.counts.get("Car", 0), 60 - g.elapsed]
 	if g.status_time > 0:
 		objective = g.status
+	if g.mode == "Challenges" and g.mission == 7:
+		objective = (
+			"Wreck trains   %d / 2    •    %ds" % [g.counts.get("Train", 0), ceili(30 - g.elapsed)]
+		)
 	box(w / 2 - 193, 603, 386, 45, NAVY)
 	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
 	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button

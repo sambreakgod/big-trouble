@@ -7,6 +7,7 @@ const CORNERS = [
 	Vector3(11.6, 0, 11.6),
 	Vector3(-11.6, 0, 11.6)
 ]
+var rail = preload("res://scripts/railway.gd").new()
 var lanes = {}
 var until_scan = 0.0
 
@@ -46,17 +47,46 @@ func scan(movers, dt):
 			car.blocked = i > 0 and (group[i - 1].node.position - car.node.position).dot(axis) < 10
 
 
+# Check the receiving lane before committing to a left turn.
+func merge_busy(o, pos):
+	var next = (o.heading + 1) % 4
+	var side = DIRECTIONS[(next + 1) % 4]
+	var lane = lanes.get(Vector2i(next, roundi(pos.dot(side))))
+	if lane:
+		for car in lane:
+			if (
+				car.hp > 0
+				and not car.held
+				and car.velocity == Vector3.ZERO
+				and car.node.position.distance_squared_to(pos) < 100
+			):
+				return true
+	return false
+
+
 func drive(o, dt, time):
 	var dir = DIRECTIONS[o.heading]
 	var pos = o.node.position
 	var along = pos.dot(dir)
 	var to_cross = fposmod(-along, 40)
 	var red = int(time / 5) % 2 != o.heading % 2
-	var stop = o.blocked or (red and to_cross > 9 and to_cross < 18)
+	var stop = o.blocked
+	var crossing = dir.x != 0 and absf(pos.x + dir.x * to_cross - rail.CENTER) < .1
+	if crossing:
+		# Cars already on the rails must keep going when the lights change.
+		if to_cross > 15 and to_cross < 24:
+			stop = stop or red or rail.blocked(pos, o.heading)
+	elif red and to_cross > 9 and to_cross < 18:
+		stop = true
+	if o.turn_in == 1 and to_cross >= 3 and to_cross < 13 and not crossing:
+		stop = stop or merge_busy(o, pos + dir * (to_cross - 3))
 	o.speed = move_toward(o.speed, 0.0 if stop else o.cruise, dt * (14 if stop else 5))
 	var step = o.speed * dt
 	# Left turns join the near lane three metres before the junction centre.
 	if to_cross >= 3 and to_cross - step < 3:
+		if o.turn_in == 1 and stop:
+			o.speed = 0
+			return
 		o.turn_in -= 1
 		if o.turn_in == 0:
 			pos += dir * (to_cross - 3)

@@ -47,13 +47,32 @@ func build(a):
 		add_child(speaker)
 		speakers.append(speaker)
 	for key in [
-		"step", "punch", "crash", "boom", "siren", "yell", "kick", "bass", "high", "hat", "chord"
+		"step",
+		"punch",
+		"crash",
+		"boom",
+		"siren",
+		"yell",
+		"kick",
+		"bass",
+		"high",
+		"hat",
+		"chord",
+		"horn"
 	]:
 		var wav = AudioStreamWAV.new()
 		wav.mix_rate = 22050
 		wav.format = AudioStreamWAV.FORMAT_16_BITS
 		var duration = (
-			{"chord": 1.36, "boom": .85, "crash": .55, "siren": 1.2, "yell": .46, "step": .19}
+			{
+				"horn": .88,
+				"chord": 1.36,
+				"boom": .85,
+				"crash": .55,
+				"siren": 1.2,
+				"yell": .46,
+				"step": .19
+			}
 			. get(key, .25)
 		)
 		var data = PackedByteArray()
@@ -73,6 +92,7 @@ func build(a):
 				"bass": 110,
 				"high": 440,
 				"chord": 110,
+				"horn": 277,
 				"hat": 900
 			}[key]
 			if key in ["step", "punch", "boom", "kick"]:
@@ -82,6 +102,8 @@ func build(a):
 				key, 0
 			)
 			var sample = lerpf(sin(phase) + .23 * sin(phase * 2), random.randf_range(-1, 1), noise)
+			if key == "horn":
+				sample = .5 * sin(phase) + .34 * sin(phase * 1.26) + .16 * sin(phase * 2)
 			if key == "chord":
 				# Root, fifth and octave through soft clipping.
 				sample = tanh(2 * (sin(phase) + .82 * sin(1.5 * phase) + .52 * sin(2 * phase)))
