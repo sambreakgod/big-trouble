@@ -25,6 +25,14 @@ func animate(dt, pace, action, progress, carrying):
 		"punch":
 			arms[0].rotation.x = -hit * 1.82
 			body.rotation.y = hit * .76
+		"cross":
+			arms[1].rotation.x = -hit * 1.95
+			body.rotation.y = -hit * .88
+		"haymaker":
+			body.rotation.y = hit * 1.23 - .65 * sin(TAU * progress)
+			body.position.y += hit * 1.2
+			arms[0].rotation.z = -.26 - 1.35 * hit
+			arms[0].rotation.x = -hit * 1.49
 		"grab", "throw":
 			arms[1].rotation.x = -hit * 2.5
 		"stomp":

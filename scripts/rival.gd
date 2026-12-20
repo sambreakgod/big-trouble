@@ -33,7 +33,7 @@ func tick(g, o, dt):
 					g.health -= 23 if slam else 13
 			g.shake = .95 if slam else .56
 			g.fx.burst(o.target, 24, 16)
-			g.fx.play("boom" if slam else "punch")
+			g.fx.play_at(o.target, "boom" if slam else "punch")
 			g.fx.shockwave(o.target, o.range_radius * g.size)
 			o.cool = 1.05 if angry else 1.85
 		return

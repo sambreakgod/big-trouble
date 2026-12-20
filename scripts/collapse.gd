@@ -6,6 +6,38 @@ const LIMIT = 48
 var falling = []
 
 
+# Bake low brick piles and taller concrete ruins once per variant.
+func rubble(city, art, p, floors):
+	var high = floors >= 4
+	var variant = randi_range(0, 2)
+	var key = str("ruin", high, variant)
+	if not art.cache.has(key):
+		var rng = RandomNumberGenerator.new()
+		rng.seed = 50 + variant
+		var palette = ["59637b", "92a8b6", "377aa2"] if high else ["99554a", "dc875f", "934237"]
+		art.begin()
+		art.part(Vector3.UP * .18, Vector3(19, .46, 18), "656274")
+		for i in 18 if high else 12:
+			var x = rng.randf_range(-7, 7)
+			var z = rng.randf_range(-7, 7)
+			var height = rng.randf_range(.75, 2.5) * (1.5 if high else 1)
+			var tilt = rng.randf_range(-.73, .73)
+			art.part(
+				Vector3(x, height * .42, z),
+				Vector3(rng.randf_range(2, 6), height, 3),
+				palette[i % 3],
+				false,
+				tilt
+			)
+			if i % 4 == 0:
+				art.part(Vector3(x, height, z), Vector3(6, .42, 3.3), "e6d8bf", false, tilt)
+		art.finish(key)
+	var pile = art.place(city, art.cache[key], p)
+	pile.rotation.y = randi_range(0, 3) * PI * .5
+	pile.visibility_range_end = 105
+	return pile
+
+
 func release(city, sections, impulse):
 	var direction = Vector3(impulse.x, 0, impulse.z).normalized()
 	if direction == Vector3.ZERO:
@@ -39,7 +71,7 @@ func tick(dt, gravity, fx):
 		land.y = 1
 		fx.burst(land, 6, clampf(-piece.v.y * .35, 4, 16))
 		if piece.heavy:
-			fx.play("crash", -11, randf_range(.62, .87))
+			fx.play_at(land, "crash", -11, randf_range(.62, .87))
 			impacts.append({"p": land, "damage": clampf(-piece.v.y * .65, 6, 26)})
 		slab.queue_free()
 		falling.remove_at(i)

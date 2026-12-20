@@ -18,6 +18,12 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
 
+### Beta 0.5
+
+Tap Punch three times in rhythm or use three left clicks. Follow the gold timer. The third punch becomes a **Haymaker** that hits a wider area for 2.5 times normal punch damage. On touch, the button changes to **Smash** when ready.
+
+Drag Master, Music or Effects in Settings to adjust the mix. Release to hear a sample. Use headphones to hear where cars crash and floors land.
+
 ### Beta 0.4
 
 Choose **Giants → More Giants → Toddler Terror**. Sprint between buildings while pressing Q or tapping **Fuss** once. The fourth landing has the longest reach.

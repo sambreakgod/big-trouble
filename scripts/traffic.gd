@@ -81,7 +81,7 @@ func walk(person, hero, dt, time, fx):
 			person.corner = posmod(person.corner - person.dir, 4)
 			person.dir = -person.dir
 		if randf() < .25:
-			fx.play("yell", -16, randf_range(.8, 1.5))
+			fx.play_at(n.position, "yell", -16, randf_range(.8, 1.5))
 	person.running = flee
 	var target = person.center + CORNERS[person.corner]
 	n.position = n.position.move_toward(target, dt * (7 if flee else person.speed))
