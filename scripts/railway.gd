@@ -3,6 +3,7 @@ extends RefCounted
 const CENTER = 160
 const OPEN = 1.47
 var trains = []
+var has_traps = false
 var crossings = {}
 
 
@@ -49,7 +50,7 @@ func tick(dt, time, game = null):
 		var crossing = crossings[row]
 		var close = false
 		for t in trains:
-			if t.hp <= 0 or t.held or t.velocity != Vector3.ZERO or t.speed <= 0:
+			if not running(t):
 				continue
 			# Match the 490 m train loop even when its nose crosses the map edge.
 			var ahead = wrapf((row * 40 - t.node.position.z) * signf(t.node.basis.z.z), -245, 245)
@@ -77,3 +78,83 @@ func blocked(pos, heading):
 	if not crossing or not crossing.closed:
 		return false
 	return crossing.gates[0 if heading == 1 else 1].hp > 0
+
+
+func running(t):
+	return t.hp > 0 and not t.held and t.velocity == Vector3.ZERO and t.speed > 0
+
+
+# Pick the first train due on a reachable track. Ignore a train that just
+# passed the placement point until it completes its next lap.
+func trap_spot(g):
+	if not g.held or g.held.kind not in ["Car", "Bus", "Tanker"] or g.motion.airborne:
+		return null
+	var aim = g.hero.position + g.forward() * 7 * g.size
+	var spot = null
+	var soonest = INF
+	for train in trains:
+		if not running(train):
+			continue
+		var rail_x = train.node.position.x
+		var p = Vector3(rail_x, 0, clampf(aim.z, -240, 240))
+		if p.distance_to(g.hero.position) > 14 * g.size:
+			continue
+		var ahead = (p.z - train.node.position.z) * signf(train.node.basis.z.z)
+		var eta = maxf(0, wrapf(ahead, -5, 485)) / train.speed
+		if eta < soonest:
+			spot = p
+			soonest = eta
+	return spot
+
+
+func place_vehicle(g):
+	var spot = trap_spot(g)
+	if spot == null:
+		return
+	var car = g.held
+	g.held = null
+	car.held = false
+	car.on_track = true
+	has_traps = true
+	car.node.position = spot
+	car.node.rotation = Vector3(0, PI / 2, 0)
+	g.fx.burst(spot, 8, 6)
+	g.fx.play_at(spot, "crash", -8, .65)
+	g.notify("Mind the gap!")
+
+
+func dangerous_lane(car):
+	if car.get("on_track", false):
+		return true
+	if not car.has("cruise") or car.heading % 2 == 0:
+		return false
+	var pair = crossings.get(roundi(car.node.position.z / 40))
+	return pair != null and pair.gates[0 if car.heading == 1 else 1].hp <= 0
+
+
+# Only player-created hazards can earn Havoc. Regular traffic can never
+# complete the train challenge or summon police by itself.
+func collisions(g):
+	for train in trains:
+		if not running(train):
+			continue
+		var p = train.node.position
+		if absf(p.z - snappedf(p.z, 40)) > 10 and not has_traps:
+			continue
+		for car in g.city.movers:
+			if car.hp <= 0 or car.held or car.velocity != Vector3.ZERO:
+				continue
+			var delta = car.node.position - p
+			if absf(delta.z) > 5.5 or absf(delta.x) > 5.5 or not dangerous_lane(car):
+				continue
+			if car.kind == "Car" and absf(delta.x) > 3.5:
+				continue
+			var side = -1 if p.x < CENTER else 1
+			car.on_track = false
+			car.node.position.y = 4
+			car.velocity = Vector3(side * 21, 17, train.node.basis.z.z * train.speed)
+			g.fx.burst(p + Vector3.UP * 2, 36, 19)
+			g.fx.shockwave(p, 16)
+			train.secret = "Off the Rails"
+			g.hit(train, 999)
+			break

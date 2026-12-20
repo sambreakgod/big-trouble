@@ -17,6 +17,7 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 | Charged follow-up | Hold left click, release at the prompt | Hold Punch, release at the prompt |
 | Stomp | Space | Stomp |
 | Grab or throw | Right click twice, allowing the pickup to finish | Grab then Throw |
+| Block a nearby track while holding a car, bus or tanker | R | Block |
 | Giant special | Q | Flop, Spin, Riff, Kick, Fuss or Roar |
 | Pause | P or Escape | II |
 
@@ -28,7 +29,9 @@ Start with the car just ahead. Turn towards the council building on the right an
 
 Open **Challenges → Wreck both trains**. You have 30 seconds. Follow the two large gold dots on the minimap. Both trains pass through the starting crossing, one from ahead and one from behind. Try Stomp just before each arrival.
 
-Across all modes, striped gates lower as trains approach. Listen for a horn near the crossing. Smash a gate for 40 base Havoc Points and release the waiting lane once the traffic light is green.
+Try the **Off the Rails** secret. Grab the bus at the starting crossing, then press **R** or tap **Block**. The mint ring shows where the bus will land. The next train on that track launches the bus into the street. The crash awards 1,000 extra Havoc Points and counts towards the mission.
+
+Across all modes, striped gates lower as trains approach. Listen for a horn near the crossing. Smash a gate for 40 base Havoc Points and release the waiting lane once the traffic light is green. A vehicle crossing through a broken gate can also wreck a train.
 
 ### Beta 0.7 • Counterpunch
 

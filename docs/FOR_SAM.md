@@ -11,6 +11,7 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 
 ## Beta 0.8 checks
 
+- Start Wreck both trains and grab the bus. Tap Block or press R. Watch the bus hit the street after the train arrives. Check the secret count in Statistics.
 - Choose Wreck both trains and stand still. With Barry, press Stomp about half a second before each train reaches you. Try at about 28 and 22 seconds remaining. Check the results and saved best time. Retry without attacking to check the timeout.
 - In Sandbox near Little Bottom Rail, watch both arms, the flashing lamps and the traffic. Grab an approaching train. If the other track is clear, the barriers should lift.
 - Break one gate. Cars on that approach can proceed on green while the opposite barrier continues to work.

@@ -313,10 +313,11 @@ func panel():
 			if game.screen == "Statistics":
 				lines.append(
 					(
-						"Secrets   /   %d of 2"
+						"Secrets   /   %d of 3"
 						% (
 							int(game.setting("Tea Time", false))
 							+ int(game.setting("Wheel Deal", false))
+							+ int(game.setting("Off the Rails", false))
 						)
 					)
 				)
@@ -479,6 +480,8 @@ func gameplay():
 		objective = (
 			"Wreck trains   %d / 2    •    %ds" % [g.counts.get("Train", 0), ceili(30 - g.elapsed)]
 		)
+	if g.status_time > 0 and g.status.begins_with("Secret found!"):
+		objective = g.status
 	box(w / 2 - 193, 603, 386, 45, NAVY)
 	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
 	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button
@@ -499,6 +502,17 @@ func gameplay():
 		words("RAM READY", w / 2, 567, 21, MINT, FONT, 1)
 	var stomp = "SLAM" if g.motion.airborne else "STOMP"
 	var grab = "THROW" if g.held else "GRAB"
+	var spot = g.city.street_life.rail.trap_spot(g) if g.remaining <= 0 else null
+	if spot != null:
+		if not g.camera.is_position_behind(spot):
+			var pt = project(spot)
+			draw_arc(pt, 21, 0, TAU, 24, NAVY, 9)
+			draw_arc(pt, 21, 0, TAU, 24, MINT, 5)
+		if g.touch:
+			button("trap", "BLOCK", w - 259, 387, 102, 82, MINT, 24)
+		else:
+			box(w / 2 - 123, 487, 246, 40, NAVY)
+			words("R   BLOCK TRACK", w / 2, 515, 24, MINT, FONT, 1)
 	if g.touch:
 		draw_circle(PAD, 99, Color(.07, .12, .22, .5))
 		draw_circle(PAD + g.move_input * 68, 38, WHITE)
@@ -599,7 +613,7 @@ func click(id, index):
 			"punch":
 				punch_id = index
 				g.press_punch()
-			"jump", "grab", "flop", "stomp":
+			"jump", "grab", "flop", "stomp", "trap":
 				g.attack(id)
 			_:
 				g.screen = id
@@ -691,6 +705,8 @@ func _input(e):
 					game.pause()
 				elif game.screen == "pause":
 					game.resume()
+			KEY_R:
+				game.attack("trap")
 			KEY_E:
 				game.attack("jump")
 			KEY_SPACE:

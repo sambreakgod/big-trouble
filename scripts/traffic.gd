@@ -32,7 +32,13 @@ func scan(movers, dt):
 	until_scan = .12
 	lanes.clear()
 	for o in movers:
-		if not o.has("heading") or o.enemy or o.held or o.velocity != Vector3.ZERO:
+		if (
+			not o.has("heading")
+			or o.enemy
+			or o.held
+			or o.velocity != Vector3.ZERO
+			or o.get("on_track", false)
+		):
 			continue
 		var p = o.node.position
 		var key = Vector2i(o.heading, roundi(p.dot(DIRECTIONS[(o.heading + 1) % 4])))

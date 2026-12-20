@@ -654,6 +654,56 @@ func run():
 	g.elapsed = 29.99
 	g._process(.05)
 	check(not g.won and g.screen == "result", "Rail challenge timeout")
+	g.start("Sandbox")
+	var track = g.city.street_life.rail
+	var engine = track.trains[0]
+	engine.node.position.z = -3
+	var taxi = g.city.vehicle("Car", Vector3.ZERO)
+	g.city.street_life.register(taxi, 1, g.city.rng)
+	taxi.node.position = engine.node.position
+	track.collisions(g)
+	check(g.points == 0 and engine.hp > 0, "Intact crossing cannot award idle points")
+	g.hit(track.crossings[0].gates[0], 999)
+	taxi.held = true
+	track.collisions(g)
+	check(engine.hp > 0, "Held traffic cannot trigger a rail crash")
+	taxi.held = false
+	track.collisions(g)
+	check(
+		engine.hp <= 0 and taxi.velocity.y > 0 and taxi.velocity.x < 0,
+		"Broken gate launches crossing car"
+	)
+	check(not g.setting("Off the Rails", false), "Sandbox keeps rail discovery out of save")
+	g.start("Challenges")
+	g.attack("grab")
+	for i in 10:
+		g._process(.05)
+	var trap = g.held
+	check(trap != null and trap.kind == "Bus", "Rail mission provides bus")
+	g.hud.click("trap", 2)
+	check(
+		g.held == null and trap.on_track and trap.node.position.x == 154,
+		"Block first arriving track"
+	)
+	for i in 60:
+		g._process(.05)
+	data.load(g.profile)
+	check(
+		(
+			g.counts.get("Train", 0) == 1
+			and trap.hp <= 0
+			and g.points >= 1200
+			and data.get_value("player", "Off the Rails", false)
+		),
+		"Rail crash chain and saved secret"
+	)
+	g.start("Sandbox")
+	var remote = g.city.vehicle("Car", Vector3.RIGHT * 3)
+	g.attack("grab")
+	for i in 9:
+		g._process(.05)
+	g.attack("trap")
+	check(g.held == remote, "Block unavailable away from tracks")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile))
 	g.queue_free()
 	await create_timer(.35).timeout

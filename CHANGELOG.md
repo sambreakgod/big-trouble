@@ -3,6 +3,7 @@
 ## 0.8.0 beta • Last Train to Little Bottom
 
 - Added a timed train challenge, persistent best times for the new mission and two gold train markers.
+- Added the Block action, train pile-ups and the Off the Rails secret.
 - Added 13 level crossings with breakable barriers, warning lights and a two-tone horn.
 - Civilian drivers brake for approaching trains and check for space before merging at ordinary junctions.
 

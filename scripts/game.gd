@@ -349,6 +349,7 @@ func start(which):
 		var trains = city.street_life.rail.trains
 		trains[0].node.position.z = -48
 		trains[1].node.position.z = 207
+		city.vehicle("Bus", hero.position + Vector3.FORWARD * 6)
 	hero.rotation.y = PI
 	health = stats.health + 25 * upgrade(1)
 	stamina = stats.stamina + 20 * upgrade(3)
@@ -474,6 +475,9 @@ func attack(what):
 		return
 	if what != "punch":
 		motion.charging = false
+	if what == "trap":
+		city.street_life.rail.place_vehicle(self)
+		return
 	if what == "grab":
 		if held:
 			what = "throw"
@@ -511,6 +515,7 @@ func attack(what):
 				notify("Get closer to a vehicle or rubble")
 				return
 			held.held = true
+			held.on_track = false
 			held.warning = 0
 			held.speed = 0
 	if what == "flop":
@@ -892,12 +897,15 @@ func simulate(dt):
 			fly_vehicle(o, dt)
 		elif o.enemy:
 			enemy_step(o, dt)
+		elif o.get("on_track", false):
+			continue
 		elif o.has("cruise"):
 			city.street_life.drive(o, dt, elapsed)
 		elif o.speed:
 			n.position += n.basis.z * o.speed * dt
 			n.position.x = wrapf(n.position.x, -245, 245)
 			n.position.z = wrapf(n.position.z, -245, 245)
+	city.street_life.rail.collisions(self)
 	city.responders.separate(city, dt)
 	for person in city.civilians:
 		if person.node.position.distance_squared_to(hero.position) < 12544:

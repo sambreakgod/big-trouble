@@ -51,8 +51,10 @@ def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False,
                 n for n, rgb in area.getcolors(4096) if rgb == gold
             ) >= 32
         wait_for(page, rail_markers, "both train markers")
-        click(530, 260)
-        wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "crossing combo")
+        click(590, 264)
+        wait_for(page, lambda im: im.getpixel((517, 201)) == (83, 243, 189), "Block track button")
+        click(535, 215)
+        wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "train pile-up combo")
         assert not errors, errors
         page.close()
         return
