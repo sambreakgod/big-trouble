@@ -61,6 +61,7 @@ var health = 100.0
 var stamina = 100.0
 var size = 1.0
 var held
+var throws = preload("res://scripts/throws.gd").new()
 var action = ""
 var duration = 0.0
 var remaining = 0.0
@@ -334,6 +335,7 @@ func start(which):
 	add_child(city)
 	var free = mode == "Sandbox"
 	hud.radar_time = -1
+	hud.preview_time = -1
 	city.generate(art, sandbox[2] * 24 if free else 54, sandbox[3] * 16 if free else 40)
 	if mode == "Challenges" and mission == 0:
 		for j in range(-5, 6):
@@ -482,35 +484,9 @@ func attack(what):
 		if held:
 			what = "throw"
 		else:
-			var dist = 14 * size
-			for o in city.movers:
-				if (
-					(
-						o.kind
-						not in [
-							"Bus",
-							"Car",
-							"Train",
-							"Helicopter",
-							"Tanker",
-							"Police",
-							"Truck",
-							"Tank",
-							"Armour"
-						]
-					)
-					or o.velocity != Vector3.ZERO
-				):
-					continue
-				var reach = hero.position
-				if o.kind == "Helicopter":
-					reach.y += 12 * size
-				var d = reach.distance_to(o.node.position)
-				if d < dist:
-					held = o
-					dist = d
+			held = throws.nearest(self)
 			if not held:
-				held = city.pick_stone(hero.position, dist)
+				held = city.pick_stone(hero.position, 14 * size)
 			if not held:
 				notify("Get closer to a vehicle or rubble")
 				return
@@ -566,8 +542,8 @@ func impact():
 	var p = hero.position
 	if action == "throw" and held:
 		held.held = false
-		held.node.position = p + forward() * 6 * size + Vector3.UP * 8 * size
-		held.velocity = forward() * (44 + upgrade(4) * 7) + Vector3.UP * 8
+		held.node.position = throws.origin(self)
+		held.velocity = throws.velocity(self)
 		held = null
 		fx.play("punch")
 		return
@@ -858,20 +834,13 @@ func fly_vehicle(o, dt):
 		n.position += o.velocity * step
 		n.rotation.x += step * 8
 		var collision = n.position.y < 1
-		for target in city.targets(n.position, 2):
-			if target == o or target.held:
-				continue
-			var diff = target.node.position - n.position
-			if abs(diff.y) >= maxi(4, target.get("height", target.sections.size() * 4 + 2)):
-				continue
-			if Vector2(diff.x, diff.z).length() >= target.radius + 2:
-				continue
+		var target = throws.contact(n.position, o, city.targets(n.position, 2))
+		if target:
 			if target.kind == "Office" and o.kind == "Bus":
 				counts.bus_hit = true
 			var mass = 1.45 if o.kind in ["Tank", "Bus", "Train", "Stone", "Tanker"] else 1.0
 			hit(target, mass * o.velocity.length() * 2.4, o.velocity)
 			collision = true
-			break
 		if collision:
 			if o.hp > 0:
 				blast(n.position, 12, 100)

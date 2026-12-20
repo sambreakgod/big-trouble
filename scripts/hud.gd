@@ -28,6 +28,11 @@ var w = 1280.0
 var hover = Vector2.ZERO
 var stick = -1
 var look = -1
+var aim_id = -1
+var aim_start = Vector2.ZERO
+var aiming = false
+var preview_time = -1.0
+var prediction = {}
 var punch_id = -1
 var run = -1
 const PAD = Vector2(149, 561)
@@ -302,7 +307,7 @@ func panel():
 		_:
 			var lines = [
 				"BREAKGOD STUDIOS",
-				"BIG TROUBLE   /   Beta 0.8",
+				"BIG TROUBLE   /   Beta 0.9",
 				"Built with Godot 4.3",
 				"Anton & Barlow Condensed   /   OFL"
 			]
@@ -344,8 +349,50 @@ func meter(x, y, ratio, colour, width = 195):
 	box(x, y, width * clampf(ratio, 0, 1), 12, colour)
 
 
+func throw_guide():
+	var g = game
+	if not g.held:
+		preview_time = -1
+		var vehicle = g.throws.nearest(g)
+		if vehicle and g.remaining <= 0:
+			var top = vehicle.node.position + Vector3.UP * 5
+			if not g.camera.is_position_behind(top):
+				var pt = project(top)
+				draw_polyline(
+					PackedVector2Array([pt + Vector2(-13, -10), pt, pt + Vector2(13, -10)]),
+					NAVY,
+					10
+				)
+				draw_polyline(
+					PackedVector2Array([pt + Vector2(-13, -10), pt, pt + Vector2(13, -10)]), GOLD, 5
+				)
+		return
+	if preview_time < 0 or g.elapsed - preview_time >= .075:
+		prediction = g.throws.predict(g)
+		preview_time = g.elapsed
+	var colour = GOLD if prediction.kind == "Street" else MINT
+	for i in prediction.path.size():
+		var pos = prediction.path[i]
+		if g.camera.is_position_behind(pos):
+			continue
+		var pt = project(pos)
+		if i == prediction.path.size() - 1:
+			draw_arc(pt, 19, 0, TAU, 24, NAVY, 9)
+			draw_arc(pt, 19, 0, TAU, 24, colour, 5)
+		draw_circle(pt, 6, NAVY)
+		draw_circle(pt, 3.5, colour)
+	if g.remaining <= 0:
+		var caption = g.held.kind.to_upper() + "   >   " + prediction.kind.to_upper()
+		box(20, 140, 269, 42, NAVY)
+		words(caption, 154, 169, 22, colour, FONT, 1)
+		if g.touch and not aiming:
+			box(20, 182, 269, 33, NAVY)
+			words("Drag THROW to aim", 154, 206, 21, WHITE, FONT, 1)
+
+
 func gameplay():
 	var g = game
+	throw_guide()
 	box(20, 19, 269, 112, NAVY)
 	words(g.stats.get("short", g.stats.name).to_upper(), 36, 53, 27, GOLD)
 	words("HP", 36, 85, 20)
@@ -620,6 +667,8 @@ func click(id, index):
 
 
 func release_all():
+	aim_id = -1
+	aiming = false
 	punch_id = -1
 	game.motion.charging = false
 	stick = -1
@@ -629,25 +678,30 @@ func release_all():
 	game.move_input = Vector2.ZERO
 
 
+# Use the unshaken camera so footsteps and jumps cannot reverse the controls.
+func street_direction(point):
+	var distance = maxf(2.0, game.boom / game.size)
+	var pitch = game.pitch
+	var depth = distance + 8.0 * sin(pitch)
+	var height = distance * sin(pitch) + 8.0
+	var focal = 360.0 / (scale_ui * tan(deg_to_rad(game.camera.fov * .5)))
+	var feet = minf(360 + 8 * cos(pitch) * focal / depth, 570)
+	var offset = point - Vector2(w * .5, feet)
+	# Perspective foreshortens forward movement more than lateral movement.
+	return [offset, Vector2(offset.x * height / depth, offset.y)]
+
+
 func steer():
-	# Project the finger onto the street relative to the giant's feet. Use
-	# the unshaken camera so footsteps and jumps cannot reverse the controls.
 	var offset = pointer - PAD
 	var direction = offset
 	if not on_pad:
-		var distance = maxf(2.0, game.boom / game.size)
-		var pitch = game.pitch
-		var depth = distance + 8.0 * sin(pitch)
-		var height = distance * sin(pitch) + 8.0
-		var focal = 360.0 / (scale_ui * tan(deg_to_rad(game.camera.fov * .5)))
-		var feet = minf(360 + 8 * cos(pitch) * focal / depth, 570)
-		offset = pointer - Vector2(w * .5, feet)
-		# Perspective foreshortens forward movement more than lateral movement.
-		direction = Vector2(offset.x * height / depth, offset.y)
+		var street = street_direction(pointer)
+		offset = street[0]
+		direction = street[1]
 	var deadzone = 8.0 if on_pad else 18.0
 	var speed = clampf((offset.length() - deadzone) / (68.0 - deadzone), 0, 1)
 	game.move_input = direction.normalized() * speed
-	if speed > 0:
+	if speed > 0 and not aiming and game.action != "throw":
 		game.facing = game.yaw + atan2(-direction.x, -direction.y)
 
 
@@ -718,6 +772,13 @@ func _input(e):
 		if play and not game.touch:
 			turn(e.relative)
 	elif e is InputEventScreenDrag:
+		if e.index == aim_id and play and game.held:
+			var point = local_point(e.position)
+			if point.distance_to(aim_start) > 24:
+				aiming = true
+			var direction = street_direction(point)[1]
+			if aiming and direction.length() > 18:
+				game.facing = game.yaw + atan2(-direction.x, -direction.y)
 		if e.index == stick:
 			pointer = local_point(e.position)
 			steer()
@@ -729,6 +790,12 @@ func _input(e):
 		if finger:
 			game.touch = true
 		if not e.pressed:
+			if finger and idx == aim_id:
+				aim_id = -1
+				aiming = false
+				if play and game.held and not e.canceled:
+					game.attack("grab")
+				return
 			if idx == punch_id and (finger or e.button_index == MOUSE_BUTTON_LEFT):
 				punch_id = -1
 				game.release_punch()
@@ -745,6 +812,12 @@ func _input(e):
 		if not play or finger or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			for b in buttons:
 				if b[0].has_point(p):
+					if finger and b[1] == "grab" and game.held:
+						if aim_id == -1:
+							aim_id = idx
+							aim_start = p
+							aiming = false
+						return
 					click(b[1], idx)
 					return
 		if play:

@@ -590,6 +590,27 @@ func run():
 		g._process(.05)
 	check(car_to_throw.velocity.x > 40, "Throw follows touch direction")
 	g.hud.release_all()
+	g.mission = 4
+	g.start("Challenges")
+	g.attack("grab")
+	for i in 10:
+		g._process(.05)
+	check(g.held and g.held.kind == "Bus", "Bus challenge prioritises nearby double-decker")
+	g.hud.buttons = [[Rect2(1133, 490, 102, 82), "grab"]]
+	finger(g, 8, Vector2(1180, 530))
+	drag(g, 8, Vector2(940, 290), Vector2(-240, -240))
+	check(g.hud.aiming and g.move_input == Vector2.ZERO, "Aim without walking")
+	check(g.throws.predict(g).kind == "Office", "Guide predicts council office")
+	g.pause()
+	g.resume()
+	finger(g, 8, Vector2(940, 290), false)
+	check(g.action == "" and g.hud.aim_id == -1, "Pause cancels aimed throw")
+	finger(g, 9, Vector2(1180, 530))
+	drag(g, 9, Vector2(940, 290), Vector2(-240, -240))
+	finger(g, 9, Vector2(940, 290), false)
+	for i in 25:
+		g._process(.05)
+	check(g.won and g.counts.has("bus_hit"), "Release scores predicted bus hit")
 	g.start("Sandbox")
 	var roads = g.city.street_life
 	var rail = roads.rail

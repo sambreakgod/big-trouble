@@ -11,6 +11,6 @@
 - Test the slam and charged punch timing on physical touchscreens. Profile simultaneous tanker explosions and tall-building collapses on older phones.
 
 - Tune responder spacing at bottlenecks. Test queues at saturated merges and tune rail pile-ups at high traffic density.
-- Tune hand poses when carrying buses and test positional audio on phone speakers and headphones.
+- Test throw accuracy against moving targets and check carry poses across all six giants. Compare positional audio on phone speakers and headphones.
 - Move giant abilities into selectable resources and compare all six giants against Brenda.
 - Explore additional cities, costumes, daily objectives and seasonal events. Design a separate authoritative simulation before considering multiplayer, co-op or online scores.

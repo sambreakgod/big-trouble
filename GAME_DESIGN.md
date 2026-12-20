@@ -6,6 +6,12 @@ Barry starts at a junction with two parked vehicles, Little Bottom Council and a
 
 Barry starts 15 m tall with 100 health, 100 stamina, 10 strength and 7 m/s walking speed. Mouse players can strafe while aiming. On touchscreens, each giant turns towards the movement finger independently of the camera. Directional attacks use the last touch heading. The fixed left stick steers relative to its centre. Street touches steer relative to the giant’s projected feet with a small dead zone and compensation for perspective. His 2.2× sprint reaches 15.4 m/s. The camera pulls in immediately against building bounds and eases back out.
 
+## Special Delivery
+
+Grab selects the closest eligible vehicle within 14 m times giant size. The office challenge prefers buses within reach. The HUD and pickup use the same selection rule. Dragging from Throw uses the street steering projection without moving the giant. The movement finger can still control walking during a throw.
+
+The guide samples a flight roughly every 75 ms while carrying an object. It filters nearby blocks and movers down to a corridor and tests points along the arc against the same collision volumes used in flight. Gravity, size and throw upgrades affect the forecast. Different simulation steps, motion during windup and moving targets can change the actual impact.
+
 ## Maximum Mayhem
 
 All giants use the shared momentum controller. Jumps cost 15 stamina and launch at 28 m/s times the square root of the size multiplier. Sandbox gravity changes the arc. The camera follows 68% of the vertical movement and the shadow stays on the street. Ground attacks target street level. Jumping can dodge them, but intact building footprints block movement even in midair. Stomp while airborne to dive. The landing hits for 4.4 times power within 24 m before upgrades and size scaling.

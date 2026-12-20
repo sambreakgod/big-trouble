@@ -9,6 +9,12 @@ Open the project with Godot 4.3 and press F5, or use the web artifact from the p
 5. **Try Sandbox.** Switch military off, increase size and change gravity. Check that the session leaves coins and upgrades alone.
 6. **Try a phone.** Rotate into landscape. Hold the street to the right of the giant, drag left, then lift. Check the giant stops facing left and throws in that direction. Steer with the stick and rotate the camera with a second finger. Try swiping the minimap while standing still. Check that the buttons remain accessible and the browser does not scroll.
 
+## Beta 0.9 checks
+
+- Start **Bus into an office**. Grab the marked bus, then drag from Throw towards the council on the right. Check the giant turns in place and the label turns mint. Release on **BUS > OFFICE** and check the result and best time.
+- Repeat with the mouse and two right clicks. In Sandbox, compare the landing rings under Moon and Heavy gravity while facing down an empty road.
+- Pause while aiming with a finger, then lift. Resume and check the vehicle is still in hand. Tap Throw to launch it straight ahead.
+
 ## Beta 0.8 checks
 
 - Start Wreck both trains and grab the bus. Tap Block or press R. Watch the bus hit the street after the train arrives. Check the secret count in Statistics.
