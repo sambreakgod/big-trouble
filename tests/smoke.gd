@@ -37,6 +37,17 @@ func run():
 	await process_frame
 	g.set_process(false)
 	check(not g.unlocked(1), "Fresh profile starts with Barry")
+	check(
+		g.hero.arms[0].mesh.surface_get_material(0) == g.art.character
+		and g.art.character.next_pass != null and g.art.material.next_pass == null,
+		"Only giants get the ink pass"
+	)
+	var ride = g.preview.backdrop.sights.wheel.ride
+	g.preview.tick(.25, 0.0)
+	check(
+		ride.rotation.z > 0 and is_zero_approx(ride.rotation.z + ride.get_child(0).rotation.z),
+		"Title wheel keeps gondolas upright"
+	)
 	g.sandbox_giant = 1
 	g.start("Sandbox")
 	check(
@@ -51,6 +62,17 @@ func run():
 	)
 	g.start("Rampage")
 	check(g.camera.is_position_in_frustum(Vector3.UP * 7), "Camera frames Barry")
+	var council = g.city.plots[Vector2i(0, -1)]
+	check(
+		council.proxy.visibility_range_end < g.camera.far
+		and council.proxy.visibility_range_end > council.proxy.visibility_range_begin,
+		"Distant buildings cull before camera clipping"
+	)
+	check(
+		council.sections[0].mesh.get_surface_count() == 1
+		and g.city.movers[0].node.get_child(0).mesh.get_surface_count() == 1,
+		"Facade and car details stay batched"
+	)
 	g.attack("grab")
 	for i in 10:
 		g._process(.05)
@@ -529,6 +551,11 @@ func run():
 	check(jet.node.position.y < 45, "Aircraft descend over demolished buildings")
 	g.daylight(75)
 	check(g.sun.light_energy < .4, "Night lighting")
+	check(
+		g.art.material.get_shader_parameter("night") == 1.0
+		and g.art.character.get_shader_parameter("night") == 1.0,
+		"City lights and character shading share the night cycle"
+	)
 	g.home()
 	check(g.sun.light_energy > .8, "Daylight restored at menu")
 	g.sandbox_giant = 0

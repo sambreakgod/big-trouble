@@ -2,6 +2,8 @@ extends Control
 
 const TITLE = preload("res://assets/anton-Anton-Regular.ttf")
 const FONT = preload("res://assets/barlowcondensed-BarlowCondensed-Bold.ttf")
+const INK = Color("0c142d")
+const RIM = Color("506c99")
 const NAVY = Color("14223e")
 const GOLD = Color("ffdc38")
 const WHITE = Color("fff8e6")
@@ -39,6 +41,14 @@ const PAD = Vector2(149, 561)
 var pointer = Vector2.ZERO
 var on_pad = false
 var scale_ui = 1.0
+var poster = preload("res://scripts/poster.gd").new()
+
+
+func _ready():
+	poster.show_behind_parent = true
+	poster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	poster.hide()
+	add_child(poster)
 
 
 func box(x, y, width, height, color):
@@ -50,21 +60,99 @@ func words(t, x, y, size = 26, color = WHITE, font = FONT, align = 0):
 	draw_string(font, Vector2(x - offset, y), str(t), HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 
+# Painted slabs share the original rectangular hit targets. Only the
+# corners are clipped, so the whole face remains tappable on a phone.
+func slab(x, y, width, height, color, cut = 8.0):
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x + cut, y), Vector2(x + width, y),
+		Vector2(x + width - cut, y + height), Vector2(x, y + height)
+	]), color)
+
+
+func plaque(x, y, width, height, color = NAVY, edge = RIM, cut = 8.0):
+	slab(x - 3, y - 3, width + 6, height + 10, INK, cut)
+	slab(x - 1, y - 1, width + 2, height + 2, edge, cut)
+	slab(x, y + 1, width, height - 1, color, cut)
+
+
 func button(id, t, x, y, width, height = 54, color = NAVY, fs = 26):
 	var rect = Rect2(x, y, width, height)
 	buttons.append([rect, id])
-	box(x, y + 5, width, height, Color("10192c"))
 	var active = rect.has_point(hover) and not game.touch
-	box(x, y, width, height, WHITE if active else color)
-	words(
-		t,
-		x + width / 2,
-		y + height / 2 + fs * .34,
-		fs,
-		NAVY if active or color != NAVY else WHITE,
-		FONT,
-		1
-	)
+	if active:
+		y -= 2
+	var face = WHITE if active else color
+	var text_color = WHITE if face == NAVY else NAVY
+	var accent = RIM if face == NAVY else Color("fffef6")
+	plaque(x, y, width, height, face, accent)
+	if face == GOLD:
+		slab(x + 1, y + height - 5, width - 8, 5, Color("ff9a26"), 1)
+	elif face == WHITE:
+		slab(x + 1, y + height - 4, width - 8, 4, Color("cfced4"), 1)
+	var cx = x + width * .5
+	var cy = y + height * .5
+	if id == "Rampage":
+		var mid = Vector2(cx - 127, cy)
+		draw_colored_polygon(PackedVector2Array([
+			mid + Vector2(-8, -14), mid + Vector2(13, 0), mid + Vector2(-8, 14)
+		]), NAVY)
+		for i in 3:
+			slab(x + width - 50 + i * 12, y + 3, 19, height - 11, Color(1,.48,.05,.43), 12)
+		cx += 9
+	words(t, cx, cy + fs * .34 - 1, fs, text_color, FONT, 1)
+
+
+# Draw each action as a symbol and a word so changes such as SLAM and
+# THROW remain legible without changing the position of the touch target.
+func action_key(id, label, x, y, face):
+	var rect = Rect2(x, y, 102, 82)
+	buttons.append([rect, id])
+	var active = (id == "run" and run != -1) or (id == "punch" and punch_id != -1)
+	active = active or (id == "grab" and aim_id != -1)
+	if active:
+		face = MINT
+		y += 3
+	var tint = NAVY if face != NAVY else WHITE
+	plaque(x, y, 102, 82, face, WHITE if face != NAVY else RIM)
+	var p = Vector2(x + 51, y + 29)
+	match id:
+		"punch":
+			for i in 4:
+				box(p.x - 16 + 8 * i, p.y - 13 + abs(i - 1) * 2, 7, 13, tint)
+			box(p.x - 16, p.y, 31, 9, tint)
+			box(p.x - 11, p.y + 9, 22, 7, tint)
+			slab(p.x - 19, p.y - 4, 18, 9, tint, 4)
+		"flop":
+			icon(p, [-3,-16, 14,-16, 3,-3, 13,-3, -9,18, -3,3, -14,3], tint)
+		"run":
+			for i in [-1,1]:
+				icon(p + Vector2(i * 9,0), [-12,-14,-2,-14,11,0,-2,14,-12,14,1,0], tint)
+		"stomp", "jump":
+			var dir = 1 if id == "jump" else -1
+			icon(p, [-15,2, 0,-15, 15,2, 6,2, 6,12, -6,12, -6,2], tint, dir)
+			box(p.x - 17, p.y + 15, 34, 3, tint)
+		"grab":
+			if label == "THROW":
+				icon(p, [-15,11, 1,-5, -7,-13, 15,-15, 13,7, 6,0, -10,16], tint)
+			else:
+				for i in [-1,1]:
+					draw_arc(p + Vector2(i * 3,0), 15, i * PI / 2 + .45, i * PI / 2 + PI - .45, 10, tint, 5)
+				draw_circle(p, 8, tint)
+		"trap":
+			for i in 3:
+				slab(p.x - 18 + 12 * i, p.y - 9, 12, 18, tint, 6)
+			box(p.x - 18, p.y + 11, 36, 4, tint)
+	words(label, p.x - 2, y + 71, 24, tint, FONT, 1)
+	if id == "flop" and game.special > 0:
+		var duration = 12.0 - game.upgrade(6) * 1.4
+		box(x + 7, y + 76, 81 * (1.0 - game.special / duration), 4, MINT)
+
+
+func icon(origin, coords, color, dir = 1):
+	var points = PackedVector2Array()
+	for i in range(0, coords.size(), 2):
+		points.append(origin + Vector2(coords[i], coords[i + 1] * dir))
+	draw_colored_polygon(points, color)
 
 
 func _draw():
@@ -75,6 +163,7 @@ func _draw():
 	scale_ui = minf(1, view.x / 1030.0)
 	w = view.x / scale_ui
 	draw_set_transform(Vector2(0, (720 - 720 * scale_ui) / 2), 0, Vector2.ONE * scale_ui)
+	poster.visible = game.screen == "home"
 	match game.screen:
 		"home":
 			menu()
@@ -85,43 +174,32 @@ func _draw():
 
 
 func menu():
-	var x = w * .095
-	box(x, 39, 243, 34, NAVY)
-	words("BREAKGOD  /  STUDIOS", x + 14, 64, 23, WHITE)
-	for item in [["BIG", x, 215, 157, GOLD], ["TROUBLE", x, 347, 138, WHITE]]:
-		var p = Vector2(item[1], item[2])
-		for off in [10, 0]:
-			draw_string_outline(
-				TITLE,
-				p + Vector2(0, off),
-				item[0],
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				item[3],
-				19,
-				NAVY
-			)
-		words(item[0], p.x, p.y, item[3], item[4], TITLE)
-	box(x, 368, 356, 43, NAVY)
-	words("SMALL CITY.  BIG PROBLEM.", x + 4, 401, 32, WHITE)
-	button("Rampage", "PLAY   /   RAMPAGE", x, 427, 433, 66, GOLD, 32)
+	var x = maxf(44, (w - 1280) * .27 + 122)
+	poster.fit(x, scale_ui)
+	button("Rampage", "PLAY  RAMPAGE", x, 430, 433, 63, GOLD, 34)
 	for i in 3:
 		var t = ["Sandbox", "Challenges", "Survival"][i]
-		button(t, t.to_upper(), x + i * 147, 510, 139, 52, NAVY, 23)
+		button(t, t.to_upper(), x + i * 148, 510, 137, 51, NAVY, 23)
 	for i in 3:
 		var t = ["Giants", "Upgrades", "Statistics"][i]
-		button(t, t.to_upper(), x + i * 147, 577, 139, 52, NAVY, 23)
-	button("Settings", "SETTINGS", x, 647, 212, 44, WHITE, 21)
-	button("Credits", "CREDITS", x + 221, 647, 212, 44, WHITE, 21)
-	box(w - 249, 647, 213, 44, NAVY)
-	words("LITTLE BOTTOM   •   UK", w - 142, 676, 21, GOLD, FONT, 1)
+		button(t, t.to_upper(), x + i * 148, 576, 137, 51, NAVY, 23)
+	button("Settings", "SETTINGS", x, 643, 211, 42, WHITE, 21)
+	button("Credits", "CREDITS", x + 222, 643, 211, 42, WHITE, 21)
+	var hero_name = game.stats.get("short", game.stats.name).to_upper()
+	plaque(w - 318, 626, 275, 59)
+	slab(w - 298, 609, 237, 27, MINT)
+	words("L I T T L E   B O T T O M    /    U K", w - 180, 628, 16, NAVY, FONT, 1)
+	words(hero_name, w - 180, 675, 35, GOLD, TITLE, 1)
 
 
 func panel():
 	box(0, -400, w, 1520, Color(0.03, .08, .19, .56))
 	var x = w / 2 - 315
-	box(x, 44, 630, 636, NAVY)
+	plaque(x, 44, 630, 636, NAVY, RIM, 0)
 	box(x, 44, 630, 8, GOLD)
+	for side in [-1, 1]:
+		for i in 3:
+			slab(w / 2 + side * (215 + i * 21) - 12, 80, 23, 40, Color("345483"), 12)
 	var name_text = game.screen.to_upper()
 	if game.screen == "result":
 		name_text = "JOB DONE!" if game.won else "THAT'S YOUR LOT"
@@ -346,7 +424,12 @@ func panel():
 
 func meter(x, y, ratio, colour, width = 195):
 	box(x, y, width, 12, Color("374565"))
-	box(x, y, width * clampf(ratio, 0, 1), 12, colour)
+	var value = width * clampf(ratio, 0, 1)
+	box(x, y, value, 12, colour)
+	box(x, y, value, 3, colour.lightened(.35))
+	if width == 195:
+		for i in range(1, 5):
+			box(x + 39 * i, y, 2, 12, NAVY)
 
 
 func throw_guide():
@@ -355,7 +438,10 @@ func throw_guide():
 		preview_time = -1
 		var vehicle = g.throws.nearest(g)
 		if vehicle and g.remaining <= 0:
-			var top = vehicle.node.position + Vector3.UP * 5
+			# Keep the chevron just above the roof. A bus is almost
+			# twice as tall as the car directly in front of Barry.
+			var height = {"Car": 2.5, "Police": 2.8, "Tank": 3.3}.get(vehicle.kind, 5.0)
+			var top = vehicle.node.position + Vector3.UP * (height + .12 * sin(g.time * 5))
 			if not g.camera.is_position_behind(top):
 				var pt = project(top)
 				draw_polyline(
@@ -383,24 +469,29 @@ func throw_guide():
 		draw_circle(pt, 3.5, colour)
 	if g.remaining <= 0:
 		var caption = g.held.kind.to_upper() + "   >   " + prediction.kind.to_upper()
-		box(20, 140, 269, 42, NAVY)
+		plaque(20, 140, 269, 42)
 		words(caption, 154, 169, 22, colour, FONT, 1)
 		if g.touch and not aiming:
-			box(20, 182, 269, 33, NAVY)
+			slab(20, 182, 269, 33, NAVY)
 			words("Drag THROW to aim", 154, 206, 21, WHITE, FONT, 1)
 
 
 func gameplay():
 	var g = game
 	throw_guide()
-	box(20, 19, 269, 112, NAVY)
+	plaque(20, 19, 269, 112)
+	for i in 3:
+		slab(232 + i * 13, 32, 16, 21, Color("335581"), 7)
 	words(g.stats.get("short", g.stats.name).to_upper(), 36, 53, 27, GOLD)
 	words("HP", 36, 85, 20)
 	meter(73, 72, float(g.health) / (g.stats.health + 25 * g.upgrade(1)), RED)
 	words("SP", 36, 113, 20)
 	meter(73, 100, float(g.stamina) / (g.stats.stamina + 20 * g.upgrade(3)), MINT)
-	box(w / 2 - 154, 19, 308, 76, NAVY)
-	words(str(g.points) + "  HAVOC", w / 2, 70, 42, GOLD, TITLE, 1)
+	plaque(w / 2 - 154, 19, 308, 71, NAVY, GOLD)
+	for side in [-1, 1]:
+		slab(w / 2 + side * 138 - 6, 34, 13, 41, GOLD, 6)
+	var score_size = 34 if g.points >= 100000 else 40
+	words(str(g.points) + "  HAVOC", w / 2, 70, score_size, GOLD, TITLE, 1)
 	if g.streak > 1:
 		var title = "Minor Mayhem"
 		if g.streak >= 3:
@@ -411,13 +502,23 @@ func gameplay():
 			title = "Proper Mental"
 		if g.streak >= 20:
 			title = "Absolute Unit"
-		box(w / 2 - 154, 96, 308, 48, GOLD)
+		slab(w / 2 - 154, 96, 308, 48, GOLD)
 		words("x%d   %s" % [g.streak, title], w / 2, 130, 27, NAVY, FONT, 1)
 		meter(w / 2 - 154, 144, g.combo_time / 5, RED, 308)
 	button("pause", "II", w - 80, 19, 58, 51, WHITE)
 	var center = Vector2(w - 121, 172)
-	draw_circle(center, 87, NAVY)
-	draw_circle(center, 81, Color("455473"))
+	draw_circle(center, 89, INK)
+	draw_circle(center, 85, RIM)
+	draw_circle(center, 82, NAVY)
+	draw_circle(center, 78, Color("263d5c"))
+	for radius in [34, 65]:
+		draw_arc(center, radius, 0, TAU, 48, Color("385978"), 2)
+	for i in 8:
+		var tick = Vector2.from_angle(i * PI / 4)
+		draw_line(center + tick * 76, center + tick * 83, WHITE, 2)
+	# Heading wedge, oriented independently of the camera when steering.
+	var heading = g.yaw - g.facing if g.touch else 0.0
+	draw_arc(center, 84, heading - 2.09, heading - 1.05, 24, MINT, 4)
 	if g.elapsed < radar_time or g.elapsed - radar_time > .1:
 		radar_time = g.elapsed
 		radar.clear()
@@ -445,14 +546,16 @@ func gameplay():
 			draw_rect(Rect2(center + v - Vector2(6, 6), Vector2(12, 12)), Color("93a7bd"))
 		elif o.kind in ["Car", "Bus"]:
 			draw_circle(center + v, 2, GOLD)
-	var heading = g.yaw - g.facing if g.touch else 0.0
+	draw_circle(center, 14, NAVY)
 	var arrow = PackedVector2Array()
 	for tip in [Vector2(0, -12), Vector2(-8, 8), Vector2(8, 8)]:
 		arrow.append(center + tip.rotated(heading))
 	draw_colored_polygon(arrow, MINT)
-	box(w - 280, 19, 190, 51, NAVY)
-	words("RESPONSE   %d / 7" % g.level, w - 184, 53, 24, WHITE, FONT, 1)
-	box(w - 227, 263, 212, 34, NAVY)
+	plaque(w - 280, 19, 190, 51)
+	words("RESPONSE    %d / 7" % g.level, w - 183, 47, 23, WHITE, FONT, 1)
+	for i in 7:
+		slab(w - 266 + i * 23, 54, 21, 8, RED if i < g.level else RIM, 3)
+	plaque(w - 227, 263, 212, 34)
 	words(g.city.DISTRICTS[g.city.district(g.hero.position)], w - 121, 287, 23, WHITE, FONT, 1)
 	if g.boss != null:
 		var boss = g.boss
@@ -476,7 +579,7 @@ func gameplay():
 				colour,
 				224
 			)
-		box(w / 2 - 154, 163, 308, 55, NAVY)
+		plaque(w / 2 - 154, 163, 308, 55)
 		words("BIG BRENDA   /   " + state, w / 2, 191, 22, GOLD, FONT, 1)
 		meter(w / 2 - 140, 199, float(boss.hp) / boss.max_hp, RED, 280)
 	for o in g.city.movers:
@@ -511,8 +614,10 @@ func gameplay():
 		if g.camera.is_position_behind(label.p):
 			continue
 		var pt = project(label.p)
-		words(label.text, pt.x + 2, pt.y + 3, 31, NAVY, TITLE, 1)
-		words(label.text, pt.x, pt.y, 31, GOLD, TITLE, 1)
+		var fs = 30 + roundi(8 * smoothstep(.89, 1.22, label.life))
+		var length_px = TITLE.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(TITLE, pt - Vector2(length_px * .5, -2), label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, INK)
+		words(label.text, pt.x, pt.y, fs, GOLD, TITLE, 1)
 	var objective = {
 		"Rampage": "Smash everything. Stay alive.",
 		"Survival": "Survive   /   %ds" % g.elapsed,
@@ -529,23 +634,25 @@ func gameplay():
 		)
 	if g.status_time > 0 and g.status.begins_with("Secret found!"):
 		objective = g.status
-	box(w / 2 - 193, 603, 386, 45, NAVY)
-	words(objective, w / 2, 634, 24, WHITE, FONT, 1)
+	var objective_width = maxf(266, FONT.get_string_size(objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 48)
+	var objective_y = 644 if g.touch else 599
+	plaque((w - objective_width) / 2, objective_y, objective_width, 45)
+	words(objective, w / 2, objective_y + 31, 24, WHITE, FONT, 1)
 	var cooldown = "%.1fs" % g.special if g.special > 0 else g.stats.button
 	var punch = "SMASH" if g.punches == 2 else "PUNCH"
 	if g.motion.airborne:
-		box(w / 2 - 87, 539, 174, 43, NAVY)
+		plaque(w / 2 - 87, 539, 174, 43)
 		words("INCOMING!" if g.motion.diving else "SLAM READY", w / 2, 567, 21, GOLD, FONT, 1)
 	elif g.motion.charging and g.motion.charge > .38:
-		box(w / 2 - 87, 539, 174, 43, NAVY)
+		plaque(w / 2 - 87, 539, 174, 43)
 		words("RELEASE!" if g.motion.charge >= .75 else "CHARGING", w / 2, 567, 21, GOLD, FONT, 1)
 		meter(w / 2 - 87, 579, g.motion.charge / .75, MINT, 174)
 	elif g.punches:
-		box(w / 2 - 87, 539, 174, 43, NAVY)
+		plaque(w / 2 - 87, 539, 174, 43)
 		words("HAYMAKER READY" if g.punches == 2 else "PUNCH AGAIN", w / 2, 567, 21, GOLD, FONT, 1)
 		meter(w / 2 - 87, 579, g.chain_time / .95, GOLD, 174)
 	elif g.motion.run_up >= 5 and g.stamina >= 12:
-		box(w / 2 - 87, 539, 174, 43, NAVY)
+		plaque(w / 2 - 87, 539, 174, 43)
 		words("RAM READY", w / 2, 567, 21, MINT, FONT, 1)
 	var stomp = "SLAM" if g.motion.airborne else "STOMP"
 	var grab = "THROW" if g.held else "GRAB"
@@ -556,49 +663,49 @@ func gameplay():
 			draw_arc(pt, 21, 0, TAU, 24, NAVY, 9)
 			draw_arc(pt, 21, 0, TAU, 24, MINT, 5)
 		if g.touch:
-			button("trap", "BLOCK", w - 259, 387, 102, 82, MINT, 24)
+			action_key("trap", "BLOCK", w - 259, 387, MINT)
 		else:
 			box(w / 2 - 123, 487, 246, 40, NAVY)
 			words("R   BLOCK TRACK", w / 2, 515, 24, MINT, FONT, 1)
 	if g.touch:
-		draw_circle(PAD, 99, Color(.07, .12, .22, .5))
-		draw_circle(PAD + g.move_input * 68, 38, WHITE)
+		draw_circle(PAD, 99, Color(.04, .08, .18, .57))
+		draw_arc(PAD, 94, 0, TAU, 48, Color(.93, .97, 1, .65), 3, true)
+		for i in 4:
+			var dir = Vector2.from_angle(i * PI / 2)
+			var side = dir.orthogonal() * 12
+			draw_colored_polygon(PackedVector2Array([
+				PAD + dir * 86, PAD + dir * 74 - side, PAD + dir * 74 + side
+			]), WHITE)
+		var thumb = PAD + g.move_input * 68
+		draw_circle(thumb, 44, NAVY)
+		draw_circle(thumb, 38, WHITE)
+		draw_arc(thumb, 30, .15, PI - .15, 24, Color("c9ccdb"), 5, true)
 		if stick != -1 and not on_pad:
 			draw_arc(pointer, 33, 0, TAU, 32, NAVY, 8, true)
 			draw_arc(pointer, 33, 0, TAU, 32, GOLD, 4, true)
 		for i in 6:
 			var x = w - [147, 259, 147, 259, 375, 147][i]
 			var y = [595, 595, 490, 490, 490, 387][i]
-			button(
+			var face = NAVY
+			if i == 0 or (i == 1 and g.motion.airborne):
+				face = GOLD
+			elif (i == 3 and g.special <= 0) or (i == 2 and g.held):
+				face = MINT
+			action_key(
 				["punch", "stomp", "grab", "flop", "run", "jump"][i],
-				[punch, stomp, grab, cooldown, "RUN", "JUMP"][i],
-				x,
-				y,
-				102,
-				82,
-				GOLD if i == 0 or (i == 1 and g.motion.airborne) else WHITE,
-				24
+				[punch, stomp, grab, cooldown, "RUN", "JUMP"][i], x, y, face
 			)
 	else:
-		box(w / 2 - 411, 658, 822, 45, NAVY)
-		words(
-			(
-				"WASD  MOVE     SHIFT  RUN     LMB  "
-				+ punch
-				+ "     RMB  "
-				+ grab
-				+ "     E  JUMP     SPACE  "
-				+ stomp
-				+ "     Q  "
-				+ cooldown
-			),
-			w / 2,
-			689,
-			22,
-			GOLD,
-			FONT,
-			1
-		)
+		var keys = ["WASD", "SHIFT", "LMB", "RMB", "E", "SPACE", "Q"]
+		var names = ["MOVE", "RUN", punch, grab, "JUMP", stomp, cooldown]
+		plaque(w / 2 - 446, 657, 892, 43)
+		var pos = w / 2 - 428
+		for i in keys.size():
+			var key_width = FONT.get_string_size(keys[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 15
+			slab(pos, 664, key_width, 29, GOLD, 4)
+			words(keys[i], pos + key_width * .5, 685, 19, NAVY, FONT, 1)
+			words(names[i], pos + key_width + 6, 686, 21, WHITE)
+			pos += [136, 125, 134, 133, 95, 148, 96][i]
 
 
 func project(pos):
