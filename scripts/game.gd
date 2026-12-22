@@ -200,12 +200,8 @@ func _ready():
 	sun.directional_shadow_max_distance = 90
 	add_child(fx)
 	fx.build(art)
-	var foot = PlaneMesh.new()
-	foot.size = Vector2(1.32, 1.46)
-	shadow = art.place(self, foot)
+	shadow = art.place(self, art.contact_shadow())
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shadow.material_override = ShaderMaterial.new()
-	shadow.material_override.shader = preload("res://scripts/shadow.gdshader")
 	add_child(preview)
 	preview.build(City.new(), art)
 	get_viewport().size_changed.connect(frame_cover)

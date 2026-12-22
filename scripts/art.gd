@@ -109,3 +109,17 @@ func _face(p, right, up, col):
 		surface.set_color(col)
 		surface.set_normal(normal)
 		surface.add_vertex(point)
+
+
+# Keep the shadow surface in the same cache as the other meshes. Its
+# material belongs to the mesh and survives instance teardown on Godot 4.3.
+func contact_shadow():
+	var shade = ShaderMaterial.new()
+	shade.shader = preload("res://scripts/shadow.gdshader")
+	begin()
+	surface.set_material(shade)
+	for uv in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
+		surface.set_uv(uv)
+		surface.set_normal(Vector3.UP)
+		surface.add_vertex(Vector3((uv.x - .5) * 1.32, 0, (uv.y - .5) * 1.46))
+	return finish("contact_shadow")
