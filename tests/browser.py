@@ -161,16 +161,27 @@ def exercise(browser, touch, boss=False, toddler=False, slam=False, steer=False,
         wait_for(page, lambda im: im.getpixel((255, 102)) == (247, 66, 81), "Big Brenda health")
         page.keyboard.press("q")
         wait_for(page, lambda im: im.getpixel((250, 55)) == gold, "Mega Kick combo")
-        # Watch the narrow jump window without the normal 1.3 s polling delay.
-        for _ in range(95):
-            page.wait_for_timeout(120)
-            shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
-            if shot.getpixel((269, 116)) == gold:
-                break
-        else:
-            raise AssertionError("quake jump cue")
-        assert shot.getpixel((43, 39)) == (247, 66, 81), "remaining health"
-        assert shot.getpixel((125, 39)) == (55, 69, 101), "lost health"
+        # Capture the cue and health values on the same frame. A full-screen
+        # capture can take longer than the entire jump window on SwiftShader.
+        values = page.evaluate("""() => new Promise(resolve => {
+            const gl = document.querySelector("canvas").getContext("webgl2");
+            function pixel(x, y) {
+                const p = new Uint8Array(4);
+                gl.readPixels(x, gl.drawingBufferHeight - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
+                return Array.from(p.slice(0, 3));
+            }
+            let frames = 0;
+            function check() {
+                const cue = pixel(269, 116);
+                if (cue.join() === "255,220,56" || ++frames > 180) {
+                    resolve([cue, pixel(43, 39), pixel(125, 39)]);
+                } else requestAnimationFrame(check);
+            }
+            requestAnimationFrame(check);
+        })""")
+        assert tuple(values[0]) == gold, "quake jump cue"
+        assert tuple(values[1]) == (247, 66, 81), "remaining health"
+        assert tuple(values[2]) == (55, 69, 101), "lost health"
         print("PASS partial health bar", flush=True)
         print("PASS quake jump cue", flush=True)
         page.keyboard.press("e")
