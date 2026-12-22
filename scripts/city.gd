@@ -56,6 +56,7 @@ const PALETTE = ["ef7557", "ffc855", "57c5bb", "ff9cac", "b099dd", "f0be87", "72
 const INK = "203250"
 const CREAM = "fff2cf"
 var art
+var facades = preload("res://scripts/facades.gd").new()
 var sights = preload("res://scripts/landmarks.gd").new()
 var collapse = preload("res://scripts/collapse.gd").new()
 var streets = preload("res://scripts/streets.gd").new()
@@ -68,6 +69,7 @@ var last_block = Vector2i(1000, 1000)
 var movers = []
 var civilians = []
 var responders = preload("res://scripts/responders.gd").new()
+var fleet = preload("res://scripts/fleet.gd").new()
 var street_life = preload("res://scripts/traffic.gd").new()
 var buildings = []
 var shop_count = 0
@@ -157,55 +159,26 @@ func building(p, kind, colour, sign_name = ""):
 	obj.hall = false
 	plots[block_id(p)] = obj
 	streets.mark(p, true)
-	var glass = kind in ["Tower", "Office"]
 	if kind == "Petrol":
 		var forecourt = art.place(obj.node, sights.station(art))
 		obj.sections.append(forecourt)
-		art.sign_text(forecourt, "FUELISH", Vector3(0, 5, 9.58), 1.2)
+		art.sign_text(forecourt, "FUELISH", Vector3(0, 5.18, 9.58), 1.27)
 		return obj
+	# Attach a small contact shadow to the building so it vanishes on collapse.
+	if not art.cache.has("footprint"):
+		art.begin()
+		art.paint(Vector3(.11, .29, -.11), Vector3(21.54, 0, 20.54), "817980")
+		art.paint(Vector3(.31, .3, -.31), Vector3(20.8, 0, 19.8), "55566c")
+		art.finish("footprint")
+	art.place(obj.node, art.cache.footprint).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint_id = maxi(0, PALETTE.find(colour))
 	for i in floors:
-		var roof = i == floors - 1
-		var key = str(colour, roof, kind, i == 0)
-		if not art.cache.has(key):
-			art.begin()
-			art.part(Vector3(0, 2, 0), Vector3(20, 4, 19), colour)
-			art.part(Vector3(0, 3.8, 0), Vector3(20.6, .44, 19.6), CREAM)
-			for s in [-1, 1]:
-				for k in range(-2, 3):
-					var window = "245075" if k % 2 else "38759a"
-					if (k + s * 2) % 3 == 0:
-						window = "ffd580" if not glass else "73c1df"
-					var w = 3.65 if glass else 2.36
-					art.part(Vector3(3.84 * k, 2, s * 9.56), Vector3(w, 2.4, .18), window)
-					art.part(Vector3(s * 10.04, 2, 3.67 * k), Vector3(.18, 2.4, w), window)
-				if i == 0 and kind == "Shop":
-					for strip in range(-6, 7):
-						art.part(
-							Vector3(strip * 1.46, 3.45, s * 10.75),
-							Vector3(1.46, .64, 2.5),
-							CREAM if strip % 2 else "e73755"
-						)
-				if i == 0:
-					art.part(Vector3(0, 1.64, s * 9.78), Vector3(3, 3.28, .45), INK)
-					art.part(Vector3(0, 3.23, s * 10.17), Vector3(6, .35, 2), CREAM)
-			if roof:
-				if kind == "House":
-					for j in 4:
-						art.part(Vector3(0, 4.5 + j, 0), Vector3(21 - j * 5, 1, 20), "a63d42")
-					art.part(Vector3(4, 7, -5), Vector3(2, 4, 2), colour)
-				else:
-					art.part(Vector3(0, 4, 0), Vector3(19.9, .36, 19), "506281")
-					art.part(Vector3(-4, 5, -3), Vector3(6, 2, 6), CREAM)
-					if glass:
-						art.part(Vector3(-4, 11.6, -3), Vector3(.78, .94, .78), "ff3b4f")
-						art.part(Vector3(-4, 8, -3), Vector3(.34, 7, .34), INK)
-			art.finish(key)
-		obj.sections.append(art.place(obj.node, art.cache[key], Vector3.UP * i * 4))
-	art.block(obj.node, Vector3(.94, .25, -.94), Vector3(21.4, .03, 20.6), "978484")
+		var level = facades.level(art, kind, colour, paint_id, i, floors, sign_name)
+		obj.sections.append(art.place(obj.node, level, Vector3.UP * i * 4))
 	if sign_name != "":
-		var front = obj.sections[0]
-		art.block(front, Vector3(0, 5.18, 10), Vector3(20, 3.1, .6), INK)
-		art.sign_text(front, sign_name, Vector3(0, 5.2, 10.35), 2.13)
+		var label = art.sign_text(obj.sections[0], sign_name, Vector3(0, 5.16, 10.47), 2.13)
+		var width = label.font.get_string_size(sign_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+		label.pixel_size = minf(label.pixel_size, 18.55 / width)
 		if kind == "Shop":
 			shop_count += 1
 	return obj
@@ -214,31 +187,27 @@ func building(p, kind, colour, sign_name = ""):
 func prop(kind, p):
 	var obj = create(kind, p, 9 if kind == "Bridge" else 1.6, 6)
 	var n = obj.node
+	var model = art.place(n, sights.furniture(art, kind))
+	if kind != "Bridge":
+		model.visibility_range_end = 110
 	match kind:
 		"Tree":
-			art.block(n, Vector3.UP * 2, Vector3(1, 4, 1), "854540")
-			art.block(n, Vector3.UP * 5, Vector3(5, 6, 5), "36985b", true)
-		"Lamp":
-			art.block(n, Vector3.UP * 3, Vector3(.34, 6, .34), INK)
-			art.block(n, Vector3(0, 6, 1), Vector3(.8, .55, 2.6), "fff193")
+			model.rotation.y = p.x * .13 + p.z * .21
+			model.scale.y = 1 + .16 * sin(p.x + p.z * .63)
 		"Billboard", "Stop":
-			art.block(n, Vector3.UP * 2, Vector3(.6, 4, .6), INK)
-			art.block(n, Vector3.UP * 4, Vector3(9, 3, .4), "e63b55")
-			art.sign_text(
-				n, "BUS STOP" if kind == "Stop" else "BUY MORE SOCKS", Vector3(0, 4, .23), 1.16
+			var stop = kind == "Stop"
+			if not stop:
+				# Face diagonally into the junction, clear of the shop awning.
+				n.rotation.y = -.83
+			var label = art.sign_text(
+				n, "BUS STOP" if stop else "BUY MORE\nSOCKS",
+				Vector3(0, 4.65 if stop else 4.36, .36), .77 if stop else 1.04
 			)
-		"Statue":
-			art.block(n, Vector3.UP * 2, Vector3(4, 4, 4), CREAM)
-			art.block(n, Vector3.UP * 6, Vector3(3, 5, 3), "499591", true)
-			art.block(n, Vector3.UP * 9, Vector3(2, 2, 2), "499591", true)
+			label.visibility_range_end = 78
 		"Bridge":
 			obj.hp = 30
 			obj.max_hp = 30
 			obj.height = 8
-			art.block(n, Vector3.UP * 6, Vector3(26, 1.4, 4), "ed5546")
-			for s in [-1, 1]:
-				art.block(n, Vector3(11 * s, 3, 0), Vector3(2, 6, 4), CREAM)
-				art.block(n, Vector3(0, 7, 2 * s), Vector3(26, 1, .3), INK)
 	return obj
 
 
@@ -280,113 +249,23 @@ func vehicle(kind, p, enemy = false):
 		obj.brain = preload("res://scripts/rival.gd").new()
 		obj.brain.build(art, obj)
 		return obj
-	var colour = "52664b" if enemy else PALETTE[rng.randi() % 7]
-	if kind in ["Bus", "Train", "Tanker"]:
-		colour = "e7363e"
-	if kind in ["Police", "Officer"]:
-		colour = "255bbb"
-	var key = kind + colour
-	if not art.cache.has(key):
-		art.begin()
-		var length = 8 if heavy else 4
-		if kind in ["Robot", "Officer"]:
-			for s in [-1, 1]:
-				art.part(Vector3(s * 1.6, 2, 0), Vector3(2.4, 4, 3), INK)
-				art.part(Vector3(s * 4, 6, 0), Vector3(2, 6, 3), colour)
-			art.part(Vector3.UP * 7, Vector3(6, 6, 4), colour)
-			art.part(Vector3.UP * 11, Vector3(4, 3, 4), INK)
-			art.part(Vector3(0, 11, 2), Vector3(3, .8, .4), "ff3244")
-		else:
-			art.part(Vector3.UP * 1.12, Vector3(2.66, 1.42, length), colour)
-			art.part(Vector3.UP * 2, Vector3(2.34, 1.12, length * .69), INK)
-			art.part(Vector3.UP * 2.61, Vector3(2.46, .28, length * .7), colour)
-			for s in [-1, 1]:
-				art.part(Vector3(.89 * s, 1.19, length * .5), Vector3(.67, .4, .14), "ffee91")
-				for t in [-1, 1]:
-					art.part(
-						Vector3(1.26 * s, .6, length * .31 * t),
-						Vector3(.49, 1.25, 1.25),
-						"192337",
-						true
-					)
-			match kind:
-				"Tanker":
-					art.part(Vector3(0, 2.32, -1), Vector3(3.5, 3.5, 6.65), "fff4d6", true)
-					art.part(Vector3(0, 2.32, -1), Vector3(3.6, 3.6, 1.38), "ff632e", true)
-					art.part(Vector3(0, 2.2, 3), Vector3(2.8, 2.7, 2), colour)
-					art.part(Vector3(0, 2.7, 4), Vector3(2.5, 1, .15), INK)
-				"Police":
-					art.part(Vector3.UP * 2.9, Vector3(2, .49, .56), "ff2941")
-					art.part(Vector3.UP * 1.31, Vector3(2.71, .48, 4.03), "fff550")
-				"Train":
-					art.part(Vector3.UP * 2.26, Vector3(2.8, 2.6, 8.2), "246392")
-					art.part(Vector3.UP * 2.7, Vector3(2.88, .98, 7.9), INK)
-					art.part(Vector3(0, 1.8, 4.1), Vector3(2.82, 2.55, .32), "ffbf29")
-					art.part(Vector3(0, 2.5, 4.3), Vector3(2.48, 1, .14), INK)
-					for i in range(-3, 4, 2):
-						art.part(Vector3(0, 2.7, i), Vector3(2.92, 1, .22), CREAM)
-				"Bus":
-					art.part(Vector3.UP * 3.44, Vector3(2.6, 1.45, 7.93), colour)
-					art.part(Vector3.UP * 3.5, Vector3(2.7, .89, 7.18), INK)
-				"Tank", "Armour":
-					art.part(Vector3(0, 2.54, 3), Vector3(.63, .63, 7), INK)
-				"Helicopter":
-					art.part(Vector3(0, 2, 2), Vector3(3.8, 3.6, 5.1), colour, true)
-					art.part(Vector3(0, 2.4, 3.3), Vector3(3.55, 2.45, 3), INK, true)
-					art.part(Vector3(0, 2, -4), Vector3(.8, .8, 5), colour)
-					art.part(Vector3(0, 2.8, -6), Vector3(.49, 2.48, 1.2), "ffbf29")
-					art.part(Vector3.UP * 3.64, Vector3(.57, 1.7, .57), INK)
-				"Jet":
-					art.part(Vector3.UP * 3, Vector3(11, .35, 1.55), INK)
-					art.part(Vector3(0, 3, -4), Vector3(.5, 3, 2), colour)
-				"Roadblock":
-					art.part(Vector3.UP * 2, Vector3(10, 1, 1), "ff5432")
-		art.finish(key)
-	var model = art.place(obj.node, art.cache[key])
-	if kind == "Helicopter":
-		obj.rotor = art.block(obj.node, Vector3.UP * 4.58, Vector3(12, .18, .67), INK)
-	if kind == "Officer":
-		model.scale = Vector3.ONE * .18
+	# Preserve the traffic seed by drawing once for each civilian vehicle.
+	var variant = 0 if enemy else rng.randi() % 7
+	if kind == "Train":
+		variant = int(p.x == RAILS[1])
+	fleet.mount(art, obj, variant)
 	return obj
 
 
 func generate(a, traffic, crowd):
 	art = a
 	rng.seed = 138
-	art.block(self, Vector3.DOWN * .55, Vector3(520, 1, 520), "86cb70")
-	if not art.cache.has("roads"):
-		art.begin()
-		for j in range(-6, 7):
-			var x = j * 40
-			art.paint(Vector3(x, 0, 0), Vector3(15, .1, 500), "495670")
-			art.paint(Vector3(0, 0, x), Vector3(500, .09, 15), "495670")
-			for k in range(-6, 6):
-				if (k + j) % 2 == 0:
-					for stripe in range(-4, 5):
-						art.paint(
-							Vector3(x + stripe * 1.42, .063, k * 40 + 9.3),
-							Vector3(.79, .04, 2.6),
-							CREAM
-						)
-						art.paint(
-							Vector3(k * 40 + 9.3, .063, x + stripe * 1.42),
-							Vector3(2.6, .04, .79),
-							CREAM
-						)
-				for offset in [12, 20, 28]:
-					art.paint(Vector3(x, .06, k * 40 + offset), Vector3(.26, .04, 4), CREAM)
-					art.paint(Vector3(k * 40 + offset, .06, x), Vector3(4, .04, .26), CREAM)
-		for track in RAILS:
-			for side in [-1, 1]:
-				art.paint(Vector3(track + side * .97, .12, 0), Vector3(.22, .02, 490), "ccd7ed")
-			for z in range(-244, 245, 3):
-				art.paint(Vector3(track, .10, z), Vector3(3.44, .02, .45), "412938")
-		art.finish("roads")
-	art.place(self, art.cache["roads"])
+	streets.draw_town(self, art, RAILS)
 	for x in range(-6, 6):
 		for z in range(-6, 6):
 			var p = Vector3(40 * x + 20, 0, 40 * z + 20)
 			var d = district(p)
+			art.place(self, streets.pavement(art, d == 3), p)
 			if p == Vector3(-100, 0, 20):
 				sights.big_wheel(self, p)
 				continue
@@ -398,7 +277,6 @@ func generate(a, traffic, crowd):
 				for s in [-1, 1]:
 					prop("Tree", p + Vector3(8 * s, 0, 8))
 				continue
-			art.block(self, p, Vector3(25, .46, 25), "d2c9b8")
 			var kind = [
 				"House", "Shop", "Tower", "Tree", "Office", "Station", "Depot", "Depot", "House"
 			][d]
@@ -418,10 +296,11 @@ func generate(a, traffic, crowd):
 			if p == Vector3(20, 0, -20):
 				title = SHOPS[6]
 				kind = "Office"
-			var building_obj = building(p, kind, PALETTE[rng.randi() % 7], title)
+			var paint_id = rng.randi() % 7
+			var building_obj = building(p, kind, PALETTE[paint_id], title)
 			building_obj.hall = title == SHOPS[6]
 			if kind != "Petrol":
-				building_lod(building_obj, kind)
+				building_lod(building_obj, kind, paint_id)
 			prop(["Lamp", "Tree", "Billboard", "Stop"][rng.randi() % 4], p + Vector3(-11, 0, 11))
 	for z in [20, -100, 140]:
 		prop("Bridge", Vector3(160, 0, z))
@@ -454,23 +333,7 @@ func generate(a, traffic, crowd):
 			center
 			+ street_life.CORNERS[corner].lerp(street_life.CORNERS[(corner + 1) % 4], rng.randf())
 		)
-		var key = "ped" + str(i % 7)
-		if not art.cache.has(key):
-			art.begin()
-			for side in [-1, 1]:
-				art.part(Vector3(side * .18, .34, 0), Vector3(.26, .68, .32), INK)
-				art.part(
-					Vector3(side * .47, 1.12, 0),
-					Vector3(.23, .76, .34),
-					PALETTE[i % 7],
-					false,
-					side * .5
-				)
-			art.part(Vector3.UP * 1.03, Vector3(.75, .92, .56), PALETTE[i % 7])
-			art.part(Vector3.UP * 1.83, Vector3(.77, .77, .77), "ffb478")
-			art.part(Vector3.UP * 2.18, Vector3(.8, .26, .8), INK)
-			art.finish(key)
-		art.place(n, art.cache[key]).visibility_range_end = 76
+		fleet.pedestrian(art, n, i % 7)
 		civilians.append(
 			{
 				"node": n,
@@ -484,23 +347,13 @@ func generate(a, traffic, crowd):
 
 
 # Distant buildings use a shared silhouette instead of individual windows and signs.
-func building_lod(obj, kind):
-	var floors = obj.sections.size()
-	var key = "far" + kind
-	if not art.cache.has(key):
-		art.begin()
-		var height = 4 * floors
-		art.part(
-			Vector3.UP * height * .5, Vector3(20, height, 19), "5886ac" if floors > 3 else "e68b67"
-		)
-		for i in floors:
-			art.part(Vector3.UP * (i * 4 + 3.75), Vector3(20.5, .44, 19.5), CREAM)
-		if kind == "House":
-			art.part(Vector3.UP * (height + 1), Vector3(17, 2, 19), "ac4940")
-		art.finish(key)
-	obj.proxy = art.place(obj.node, art.cache[key])
+func building_lod(obj, kind, paint_id):
+	var mesh = facades.silhouette(art, kind, PALETTE[paint_id], paint_id, obj.sections.size())
+	obj.proxy = art.place(obj.node, mesh)
 	obj.proxy.visibility_range_begin = 90
 	obj.proxy.visibility_range_begin_margin = 3
+	# Cull a whole block before the far plane cuts the tower diagonally.
+	obj.proxy.visibility_range_end = art.far_clip - 25.0
 	for section in obj.sections:
 		section.visibility_parent = section.get_path_to(obj.proxy)
 		for child in section.get_children():

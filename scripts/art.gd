@@ -3,14 +3,21 @@ extends RefCounted
 # Bake many coloured primitives into a single reusable surface.
 var cache = {}
 var surface: SurfaceTool
-var material = StandardMaterial3D.new()
+var material = ShaderMaterial.new()
+var character = ShaderMaterial.new()
+var drawing_giant = false
+var far_clip = 190.0
 var cube = BoxMesh.new()
 var ball = SphereMesh.new()
 
 
 func _init():
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.85
+	material.shader = preload("res://scripts/paint.gdshader")
+	character.shader = material.shader
+	character.set_shader_parameter("character", true)
+	var ink = ShaderMaterial.new()
+	ink.shader = preload("res://scripts/ink.gdshader")
+	character.next_pass = ink
 	ball.radial_segments = 12
 	ball.rings = 7
 	for mesh in [cube, ball]:
@@ -20,7 +27,7 @@ func _init():
 func begin():
 	surface = SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(material)
+	surface.set_material(character if drawing_giant else material)
 
 
 func part(p, size, colour, round_shape = false, tilt = 0.0):
@@ -48,7 +55,7 @@ func place(parent, mesh, pos = Vector3.ZERO):
 
 
 func block(parent, p, size, colour, rounded = false):
-	var key = str(colour, rounded)
+	var key = str(colour, rounded, drawing_giant)
 	if not cache.has(key):
 		begin()
 		part(Vector3.ZERO, Vector3.ONE, colour, rounded)
@@ -80,3 +87,39 @@ func paint(p, size, colour):
 		surface.set_color(col)
 		surface.set_normal(Vector3.UP)
 		surface.add_vertex(point)
+
+
+# Right and up are full edge vectors. Keep trim, panes and paint on the
+# building's opaque surface, even when the lights come on at dusk.
+func quad(p, right, up, colour):
+	_face(p, right, up, Color(colour).srgb_to_linear())
+
+
+func lit_quad(p, right, up, colour):
+	var col = Color(colour).srgb_to_linear()
+	col.a = 0.0
+	_face(p, right, up, col)
+
+
+func _face(p, right, up, col):
+	var normal = right.cross(up).normalized()
+	var x = right * .5
+	var y = up * .5
+	for point in [p - x - y, p - x + y, p + x + y, p - x - y, p + x + y, p + x - y]:
+		surface.set_color(col)
+		surface.set_normal(normal)
+		surface.add_vertex(point)
+
+
+# Keep the shadow surface in the same cache as the other meshes. Its
+# material belongs to the mesh and survives instance teardown on Godot 4.3.
+func contact_shadow():
+	var shade = ShaderMaterial.new()
+	shade.shader = preload("res://scripts/shadow.gdshader")
+	begin()
+	surface.set_material(shade)
+	for uv in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
+		surface.set_uv(uv)
+		surface.set_normal(Vector3.UP)
+		surface.add_vertex(Vector3((uv.x - .5) * 1.32, 0, (uv.y - .5) * 1.46))
+	return finish("contact_shadow")

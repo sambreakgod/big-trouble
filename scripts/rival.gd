@@ -11,7 +11,9 @@ func build(art, unit):
 	actor = preload("res://scripts/mega.gd").new()
 	actor.boxer = true
 	unit.node.add_child(actor)
+	art.drawing_giant = true
 	actor.build(art)
+	art.drawing_giant = false
 	actor.scale = Vector3.ONE * 1.24
 	unit.hp = 310
 	unit.max_hp = 310

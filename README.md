@@ -2,6 +2,8 @@
 
 **Small city. Big problem.** A third-person destruction game by BreakGod Studios. Take one of six giants through Little Bottom, throw a double-decker into an office and see how long you can keep a combo going.
 
+![The Kong in City Centre with the touch controls in Fast mode](docs/screenshots/kong-gameplay.png)
+
 ## Play
 
 Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, download the **big-trouble-web** artifact from the Actions run, unzip it and serve the folder over HTTP. Use a WebGL 2 browser with site storage enabled. Hold phones in landscape.
@@ -24,6 +26,12 @@ Import `project.godot` in **Godot 4.3 stable** and press F5. For the web build, 
 On touchscreens, hold a spot on the street to walk and turn towards your finger. Drag around the giant to steer. Lift to stop and keep facing that way. Use the mint minimap arrow to check your aim before punching or throwing.
 
 Start with the car just ahead. Turn towards the council building on the right and launch the car. When the police turn up, move out of the red rings. Use Belly Flop amid a crowd for a big combo. End a Rampage through Pause or lose all health to bank the reward.
+
+### Little Bottom after dark
+
+Watch the big wheel turn behind your giant on the title screen. In Sandbox, head to Little Ben and wait for the street lamps, clock face and shop windows to light up. The sky changes from day to night and back over 150 seconds of play.
+
+Auto uses Fast on web and touch devices. Both graphics modes keep the character outlines, coloured light and full-resolution controls. Quality adds dynamic shadows and a full-resolution 3D view.
 
 ### Beta 0.9 • Special Delivery
 

@@ -20,11 +20,22 @@ func build(city, local, express):
 			)
 		art.finish("barrier")
 		art.begin()
-		art.part(Vector3.UP * 1.55, Vector3(.8, 3.1, .8), "ffc533")
-		art.part(Vector3.UP * 3.5, Vector3(1.1, 1.65, 1.4), "172039")
+		art.part(Vector3.UP * .43, Vector3(1.27, .85, 1.27), "172039")
+		art.part(Vector3.UP * 1.89, Vector3(.69, 2.62, .69), "ffc533")
+		art.part(Vector3.UP * 1.71, Vector3(.99, .64, .95), "303d58")
+		art.part(Vector3.UP * 3.5, Vector3(2.67, 1.55, .57), "fff6de")
+		art.part(Vector3.UP * 3.5, Vector3(2.46, 1.33, .64), "172039")
 		for side in [-1, 1]:
-			art.part(Vector3.UP * 5, Vector3(3, .42, .45), "fff6de", false, side * .65)
+			art.part(Vector3.UP * 5, Vector3(3, .43, .41), "fff6de", false, side * .65)
+			art.part(Vector3(.62 * side, 3.48, 0), Vector3(.88, .85, .75), "522735")
 		art.finish("signal")
+		art.begin()
+		for side in [-1, 1]:
+			art.part(Vector3(.62 * side, 0, 0), Vector3(.82, .8, .84), "ff3141")
+			for face in [-1, 1]:
+				var lens = Vector3(.62 * side, .04, .43 * face)
+				art.lit_quad(lens, Vector3.RIGHT * .52 * face, Vector3.UP * .52, "ff6950")
+		art.finish("crossing_lamps")
 	for row in range(-6, 7):
 		var pair = []
 		for side in [-1, 1]:
@@ -32,12 +43,12 @@ func build(city, local, express):
 			var gate = city.create("Barrier", p, 2, 10)
 			gate.node.rotation.y = PI if side == 1 else 0
 			gate.height = 6
-			art.place(gate.node, art.cache.signal)
+			# Each driver approaches along X, with the arm swinging through Z.
+			art.place(gate.node, art.cache.signal).rotation.y = PI * .5
 			gate.arm = art.place(gate.node, art.cache.barrier, Vector3.UP * 1.7)
 			gate.arm.rotation.x = -OPEN
-			gate.lamp = art.block(
-				gate.node, Vector3.UP * 3.5, Vector3(1.36, 1.25, 1.25), "ff3141", true
-			)
+			gate.lamp = art.place(gate.node, art.cache.crossing_lamps, Vector3.UP * 3.48)
+			gate.lamp.rotation.y = PI * .5
 			gate.lamp.hide()
 			for mesh in gate.node.get_children():
 				mesh.visibility_range_end = 120

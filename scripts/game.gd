@@ -36,9 +36,8 @@ var hud = preload("res://scripts/hud.gd").new()
 var boom = 0.0
 var sun = DirectionalLight3D.new()
 var camera = Camera3D.new()
-var rooftop
 var shadow
-var preview = Node3D.new()
+var preview = preload("res://scripts/postcard.gd").new()
 var hero
 var models = {}
 var stats
@@ -133,7 +132,9 @@ func equip(index):
 	if not models.has(index):
 		var model = ROSTER[index].new()
 		add_child(model)
+		art.drawing_giant = true
 		model.build(art)
+		art.drawing_giant = false
 		models[index] = model
 	hero = models[index]
 	hero.show()
@@ -172,21 +173,22 @@ func _ready():
 	var env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky = Sky.new()
-	var sky_material = ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("238bd9")
-	sky_material.sky_horizon_color = Color("a1e6ff")
-	sky_material.sky_curve = .36
-	sky_material.ground_horizon_color = Color("a1e6ff")
-	sky_material.ground_bottom_color = Color("4facc5")
+	var sky_material = ShaderMaterial.new()
+	sky_material.shader = preload("res://scripts/sky.gdshader")
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sky.sky_material = sky_material
 	env.sky = sky
-	env.background_color = Color("69d4fc")
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("fff5f2")
 	env.ambient_light_energy = .56
 	env.fog_enabled = true
 	env.fog_light_color = Color("a3e5fc")
-	env.fog_density = .003
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 34.0
+	env.fog_depth_curve = 1.75
+	env.fog_density = .86
+	env.fog_sky_affect = 0.0
 	camera.environment = env
 	camera.far = 190
 	add_child(camera)
@@ -198,34 +200,11 @@ func _ready():
 	sun.directional_shadow_max_distance = 90
 	add_child(fx)
 	fx.build(art)
-	shadow = art.block(self, Vector3.ZERO, Vector3(10, .07, 7), "293249", true)
+	shadow = art.place(self, art.contact_shadow())
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(preview)
-	var backdrop = City.new()
-	preview.add_child(backdrop)
-	backdrop.art = art
-	for i in range(-7, 8):
-		backdrop.building(
-			Vector3(i * 23, -24, -49 - abs(i % 3) * 15),
-			"Tower" if i % 3 else "Office",
-			City.PALETTE[abs(i + 2) % 7]
-		)
-		var b = backdrop.building(
-			Vector3(i * 7, 1.3, 7 + abs(i % 2) * 2),
-			"House" if i % 2 else "Shop",
-			City.PALETTE[abs(i + 3) % 7]
-		)
-		b.node.scale = Vector3.ONE * .32
-		if i == 0:
-			rooftop = b.node
-	for i in range(-7, 8):
-		for k in 3:
-			art.block(
-				preview,
-				Vector3(i * 22 + k * 5, 20 + (i * i % 3) * 5 + k % 2 * 2, -30),
-				Vector3(13, 4 + k * 2, 6),
-				"fff9e6",
-				true
-			)
+	preview.build(City.new(), art)
+	get_viewport().size_changed.connect(frame_cover)
 	add_child(hud)
 	hud.game = self
 	home()
@@ -237,10 +216,12 @@ func apply_graphics():
 	var viewport = get_viewport()
 	viewport.scaling_3d_scale = .72 if fast else 1.0
 	camera.far = 143 if fast else 190
+	art.far_clip = camera.far
+	camera.environment.fog_depth_end = camera.far - 7.0
 	sun.shadow_enabled = quality == 2 or (not fast and not OS.has_feature("web"))
-	art.material.shading_mode = (
-		BaseMaterial3D.SHADING_MODE_PER_VERTEX if fast else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	)
+	for paint in [art.material, art.character]:
+		paint.set_shader_parameter("fast", fast)
+		paint.set_shader_parameter("key_dir", sun.basis.z)
 
 
 # The web filesystem flushes asynchronously. Mirror just the three numeric
@@ -286,17 +267,42 @@ func volume():
 	AudioServer.set_bus_volume_db(0, linear_to_db(setting("volume", .7)))
 
 
-# Update lighting at 5 Hz. Keep the skylight bright enough for unlit phones.
+# Lighting updates at 5 Hz. Hold bright daylight around noon, then let
+# shop windows glow through the shorter coral dusk and violet night.
 func daylight(seconds):
-	var night = .5 - .5 * cos(TAU * seconds / 150.0)
+	var phase = .5 - .5 * cos(TAU * seconds / 150.0)
+	var night = smoothstep(.63, .97, phase)
+	var dusk = smoothstep(.19, .66, phase) * (1 - night)
 	var env = camera.environment
 	var sky = env.sky.sky_material
-	sky.sky_top_color = Color("238bd9").lerp(Color("121737"), night)
-	sky.sky_horizon_color = Color("a1e6ff").lerp(Color("945992"), night)
-	env.fog_light_color = Color("a3e5fc").lerp(Color("594379"), night)
-	env.ambient_light_color = Color("fff5f2").lerp(Color("bac6ff"), night)
-	sun.light_color = Color.WHITE.lerp(Color("aaa2ff"), night)
-	sun.light_energy = lerpf(.83, .33, night)
+	sky.set_shader_parameter("night", night)
+	sky.set_shader_parameter("drift", seconds * .013)
+	sky.set_shader_parameter("zenith", sky_tint("0571cd", "50469c", "111c52", dusk, night))
+	sky.set_shader_parameter("horizon", sky_tint("91ebff", "ffb25b", "6c5897", dusk, night))
+	sky.set_shader_parameter("mist", sky_tint("80cfef", "eb7d79", "393f75", dusk, night))
+	sky.set_shader_parameter("cloud", sky_tint("fffbe8", "ffdf94", "505785", dusk, night))
+	env.fog_light_color = sky_tint("97daff", "ee8d80", "453e78", dusk, night)
+	sky.set_shader_parameter("haze", env.fog_light_color)
+	env.ambient_light_color = sky_tint("fff5f2", "ffaa99", "bac6ff", dusk, night)
+	sun.light_color = sky_tint("ffedc7", "ff8c43", "739eff", dusk, night)
+	sun.light_energy = lerpf(.94, .34, night)
+	for paint in [art.material, art.character]:
+		paint.set_shader_parameter("night", night)
+		paint.set_shader_parameter("dusk", dusk)
+
+
+func sky_tint(day, sunset, midnight, dusk, night):
+	return Color(day).lerp(Color(sunset), dusk).lerp(Color(midnight), night)
+
+
+func frame_cover():
+	if not preview.visible:
+		return
+	var width = get_viewport().get_visible_rect().size.x
+	var extra = clampf((width - 1280.0) / 720.0, -.36, .95)
+	camera.fov = 45.0 + maxf(0.0, -extra * 26)
+	camera.position = Vector3(-8, 7.8, 25)
+	camera.look_at(Vector3(-6.9 - absf(extra) * (6.2 if extra < 0 else 4.0), 7.5, 0))
 
 
 func home():
@@ -313,9 +319,8 @@ func home():
 	hero.position = Vector3.ZERO
 	hero.rotation.y = -.4
 	hero.scale = Vector3.ONE
-	camera.fov = 43
-	camera.position = Vector3(-8, 8, 25)
-	camera.look_at(Vector3(-6, 7, 0))
+	camera.environment.sky.sky_material.set_shader_parameter("cover", true)
+	frame_cover()
 	labels.clear()
 
 
@@ -326,6 +331,7 @@ func start(which):
 	equip(sandbox_giant if mode == "Sandbox" else setting("chosen"))
 	unlocked_now = false
 	preview.hide()
+	camera.environment.sky.sky_material.set_shader_parameter("cover", false)
 	shadow.show()
 	fx.show()
 	fx.reset()
@@ -344,7 +350,7 @@ func start(which):
 	size = [.75, 1.0, 1.5, 2.0][sandbox[1]] if free else 1 + .12 * upgrade(7)
 	gravity = [15, 36, 66][sandbox[4]] if free else 36
 	hero.scale = Vector3.ONE * size
-	shadow.scale = Vector3(10, .07, 7) * size
+	shadow.scale = Vector3(10, 1, 7) * size
 	hero.position = Vector3.ZERO
 	if mode == "Challenges" and mission == 7:
 		hero.position.x = city.street_life.rail.CENTER
@@ -922,7 +928,7 @@ func advance(dt):
 		hero.show()
 		var swing = clampf((fmod(time, 8) - 6) * 1.4, 0, 1)
 		hero.animate(dt, 0, "punch", swing, false)
-		rooftop.rotation.z = .34 * sin(PI * clampf((swing - .44) * 2, 0, 1))
+		preview.tick(dt, swing)
 		hero.rotation.y = -.39 + .12 * sin(time)
 		return
 	if screen == "result":

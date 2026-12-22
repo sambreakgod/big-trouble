@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased • Little Bottom after dark
+
+- Gave all six giants and Big Brenda new costume details, expressions and ink outlines.
+- Rebuilt the title scene with Little Ben, the big wheel and a new comic-book logo. Updated the menus, minimap, meters and touch icons while preserving the controls.
+- Added gabled houses, shop windows, rooftop equipment, a promenade, new vehicles, pedestrians and railway details.
+- Added drifting clouds, sunset colours, stars, illuminated windows and lamps, soft ground shadows and new explosion and shockwave effects.
+
 ## 0.9.0 beta • Special Delivery
 
 - Added a vehicle pickup marker, a dotted throw path and a predicted impact label for all six giants.

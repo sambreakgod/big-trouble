@@ -44,16 +44,25 @@ func build(a):
 				PI / 4
 			)
 			a.part(
-				Vector3(side * (.55 + j * .46), 1.15 + .62 * j, -2.55 + .17 * j),
+				Vector3(side * (.68 + j * .49), 1.15 + .62 * j, -2.55 + .17 * j),
 				Vector3(.46, .46, .24),
 				GEM if j % 2 else GOLD,
 				false,
 				PI / 4
 			)
-	# Lightning bolt on the back is visible from the chase camera.
-	for s in [-1, 1]:
-		a.part(Vector3(s * .36, 3.42 + s * .78, -2.54), Vector3(.66, 2.44, .22), FIRE, false, -.64)
-	a.part(Vector3(0, 3.42, -2.63), Vector3(1.9, .57, .2), GOLD)
+	# Sharp embroidered flash and contrast piping on the back.
+	var bolt = PackedVector2Array([
+		Vector2(-.24, 1.65), Vector2(1.43, 1.65), Vector2(.36, .28),
+		Vector2(1.3, .28), Vector2(-1.16, -1.91), Vector2(-.42, -.29),
+		Vector2(-1.45, -.29)
+	])
+	patch(a, Vector3(0, 3.39, -2.43), bolt, BLACK, .59)
+	for i in bolt.size():
+		bolt[i] *= .79
+	patch(a, Vector3(0, 3.39, -2.76), bolt, FIRE, .14)
+	band(a, Vector3(0, .09, 0), Vector3(7.1, .62, 5.33), GOLD)
+	for side in [-1, 1]:
+		a.part(Vector3(side * 2.8, 5, -1.62), Vector3(.34, 3.22, .22), GOLD, false, -side * .6)
 	# Round monkey ears, a broad muzzle, shades and a swept-up quiff.
 	a.part(Vector3(0, 6.38, .4), Vector3(5.69, 5.08, 4.69), FUR, true)
 	for s in [-1, 1]:
@@ -63,6 +72,7 @@ func build(a):
 		a.part(Vector3(s * 1.21, 6.87, 2.88), Vector3(2.47, 1.78, .53), GOLD, true)
 		a.part(Vector3(s * 1.21, 6.87, 3.02), Vector3(2.17, 1.52, .54), BLACK, true)
 		a.part(Vector3(s * 1.21 - .27, 7.08, 3.29), Vector3(.22, .65, .05), GEM, false, -.55)
+		a.part(Vector3(s * 1.21 + .09, 7.08, 3.29), Vector3(.11, .65, .05), WHITE, false, -.55)
 	a.part(Vector3(0, 6.96, 3), Vector3(1, .28, .26), GOLD)
 	a.part(Vector3(0, 5.61, 2.49), Vector3(4.05, 2.48, 2.25), MUZZLE, true)
 	a.part(Vector3(0, 6.12, 3.44), Vector3(1.31, .73, .67), BLACK, true)
@@ -75,18 +85,21 @@ func build(a):
 	for s in [-1, 1]:
 		a.begin()
 		a.part(Vector3(0, -1.51, 0), Vector3(2.91, 5.72, 2.94), WHITE, true)
-		a.part(Vector3(0, -3.27, 0), Vector3(2.71, 1.42, 2.71), GOLD, true)
+		band(a, Vector3(0, -3.16, 0), Vector3(2.91, 1.08, 2.91), GOLD)
+		band(a, Vector3(0, -3.31, 0), Vector3(2.97, .26, 2.97), FIRE)
+		star(a, Vector3(0, -1.39, -1.52), 1.18, FIRE, .32)
+		star(a, Vector3(0, -1.39, -1.72), .72, GOLD, .24)
 		a.part(Vector3(0, -4.59, .31), Vector3(2.84, 2.98, 3.21), FUR, true)
 		a.part(Vector3(-s * .97, -4.36, 1.25), Vector3(1.18, 1.36, 1.41), MUZZLE, true)
 		for j in 4:
 			a.part(
-				Vector3(0, -j * .74, 1.39),
-				Vector3(.48, .48, .22),
+				Vector3(0, -j * .74, 1.32),
+				Vector3(.48, .48, .39),
 				FIRE if j % 2 else GEM,
 				false,
 				PI / 4
 			)
-			a.part(Vector3(s * 1.32, -j * .7, -.72), Vector3(.22, .48, .48), GOLD)
+			a.part(Vector3(s * 1.19, -j * .7, -.72), Vector3(.51, .48, .48), GOLD)
 		arms.append(a.place(body, a.finish("kong-arm" + str(s)), Vector3(s * 3.86, 4.37, 0)))
 		a.begin()
 		a.part(Vector3(0, -1.95, 0), Vector3(2.65, 5.1, 2.88), WHITE, true)
@@ -102,6 +115,7 @@ func build(a):
 				FIRE
 			)
 		a.part(Vector3(0, -4.82, .64), Vector3(3.12, 1.6, 4.5), GOLD, true)
+		band(a, Vector3(0, -5.42, .53), Vector3(3.31, .36, 4.89), BLACK)
 		legs.append(a.place(body, a.finish("bell-bottom" + str(s)), Vector3(s * 1.77, -.38, 0)))
 	hand = Node3D.new()
 	arms[1].add_child(hand)
@@ -121,10 +135,17 @@ func build(a):
 	a.part(Vector3(1.43, 0, 0), Vector3(8, .74, .38), BLACK)
 	a.part(Vector3(5.45, 0, 0), Vector3(1.72, 1.28, .57), GOLD)
 	for s in [-1, 1]:
+		a.part(Vector3(-2, s * .9, -.13), Vector3(4.39, 1.75, .8), BLACK, false, -s * .52)
 		a.part(Vector3(-2, s * .9, 0), Vector3(4.23, 1.55, .87), FIRE, false, -s * .52)
+		star(a, Vector3(-3.03, s * 1.55, .48), .49, WHITE, .17)
+		for i in 3:
+			a.part(Vector3(4.82 + i * .57, s * .7, 0), Vector3(.29, .53, .41), WHITE)
+	for i in 8:
+		a.part(Vector3(.37 + .52 * i, 0, .23), Vector3(.08, .72, .11), WHITE)
+	a.part(Vector3(-.29, 0, .39), Vector3(.31, 1.07, .24), GOLD)
 	a.part(Vector3(-1.45, 0, .47), Vector3(1.5, 1.1, .14), WHITE)
 	for j in 3:
-		a.part(Vector3(1.84, .18 * (j - 1), .58), Vector3(7.13, .07, .07), GOLD)
+		a.part(Vector3(1.51, .18 * (j - 1), .59), Vector3(6.34, .07, .07), GOLD)
 	guitar = a.place(body, a.finish("axe"), Vector3(-.3, 1.34, 3.38))
 
 

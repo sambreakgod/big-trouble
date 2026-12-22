@@ -269,9 +269,17 @@ func build_wave(art):
 			continue
 		var a = Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 48)
 		var b = Vector3.FORWARD.rotated(Vector3.UP, TAU * (i + 1) / 48)
-		var width = .018 + .004 * (i % 16)
+		var width = .025 + .006 * (i % 16)
 		for point in [a, b, a * (1 - width), b, b * (1 - width), a * (1 - width)]:
 			st.add_vertex(point)
+		# A torn inner edge and a shorter echo on the same surface.
+		if i % 3 == 1:
+			st.add_vertex(a * .98)
+			st.add_vertex(b * .98)
+			st.add_vertex((a + b) * .33 + Vector3.UP * .06)
+		if i % 16 < 8:
+			for point in [a * .78, b * .78, a * .75, b * .78, b * .75, a * .75]:
+				st.add_vertex(point)
 	wave = MeshInstance3D.new()
 	art.cache["shockwave"] = st.commit()
 	wave.mesh = art.cache["shockwave"]
@@ -327,16 +335,41 @@ var next_fire = 0
 
 
 func build_fire(art):
+	# Hot cores and tapered streaks stay bright after sunset. The five
+	# billows that outlive them use the same lighting as the surrounding city.
 	art.begin()
-	for i in 6:
-		var d = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 6)
-		art.part(d * .52, Vector3.ONE * 1.05, "ff6121" if i % 2 else "ffaf16", true)
-	art.part(Vector3.UP * .27, Vector3.ONE * 1.43, "fff092", true)
+	for i in 5:
+		var d = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 5)
+		var p = d * .35 + Vector3.UP * (.18 if i % 2 else -.09)
+		art.part(p, Vector3.ONE * (.81 + .12 * (i % 3)), "42445b" if i % 2 else "625267", true)
+	var plume = art.finish("smoke")
+	art.begin()
+	for i in 7:
+		var d = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 7)
+		art.part(d * .49 + Vector3.UP * (i % 3) * .1, Vector3.ONE, "ff4c1e" if i % 2 else "ffa615", true)
+	art.part(Vector3.UP * .39, Vector3.ONE * 1.44, "ffeb6a", true)
+	art.part(Vector3.UP * .63, Vector3.ONE * 1.12, "fff7c6", true)
+	for i in 17:
+		var d = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 17)
+		var ray = (d + Vector3.UP * (.19 + (i % 4) * .35)).normalized()
+		var side = d.cross(Vector3.UP) * .15
+		var tip = ray * (1.22 + (i % 3) * .27)
+		for point in [ray * .6 - side, ray * .6 + side, tip]:
+			art.surface.set_normal(Vector3.UP)
+			art.surface.set_color(Color("ff6b14" if i % 2 else "ffdc38").srgb_to_linear())
+			art.surface.add_vertex(point)
 	var mesh = art.finish("fire")
+	var flame = StandardMaterial3D.new()
+	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame.vertex_color_use_as_albedo = true
+	flame.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, flame)
 	for i in 6:
 		var n = art.place(self, mesh)
 		n.hide()
-		var cloud = art.block(self, Vector3.ZERO, Vector3.ONE, "53556a", true)
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cloud = art.place(self, plume)
+		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cloud.hide()
 		smoke.append({"node": cloud, "life": 0.0, "power": 0.0})
 		fireballs.append({"node": n, "life": 0.0, "power": 0.0})
@@ -367,6 +400,7 @@ func fire_tick(dt):
 			cloud.node.hide()
 			continue
 		cloud.node.position += Vector3(2, 7, 0) * dt
+		cloud.node.rotation.y += dt * .72
 		cloud.node.scale = Vector3(1, 1.35, 1) * cloud.power * .63 * sin(PI * cloud.life / 1.8)
 	for f in fireballs:
 		if f.life <= 0:
